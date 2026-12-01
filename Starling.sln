@@ -1,0 +1,42 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling", "src\Starling\Starling.csproj", "{6022CBB2-71E3-4E08-AC73-9F9816C7B101}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.DependencyInjection", "src\Starling.DependencyInjection\Starling.DependencyInjection.csproj", "{78A9E30F-CCB3-4659-8222-D2991FBB4D33}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.Tests", "tests\Starling.Tests\Starling.Tests.csproj", "{DE80E043-5DCC-4E3D-A553-0D480753EEEB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.DependencyInjection.Tests", "tests\Starling.DependencyInjection.Tests\Starling.DependencyInjection.Tests.csproj", "{99C459D0-5677-43A9-9C9A-45E59E1B238D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.Samples.Tickets", "samples\Starling.Samples.Tickets\Starling.Samples.Tickets.csproj", "{0A38138A-29C2-4354-85BE-00B2A8CDE884}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6022CBB2-71E3-4E08-AC73-9F9816C7B101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6022CBB2-71E3-4E08-AC73-9F9816C7B101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6022CBB2-71E3-4E08-AC73-9F9816C7B101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6022CBB2-71E3-4E08-AC73-9F9816C7B101}.Release|Any CPU.Build.0 = Release|Any CPU
+		{78A9E30F-CCB3-4659-8222-D2991FBB4D33}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{78A9E30F-CCB3-4659-8222-D2991FBB4D33}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{78A9E30F-CCB3-4659-8222-D2991FBB4D33}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{78A9E30F-CCB3-4659-8222-D2991FBB4D33}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DE80E043-5DCC-4E3D-A553-0D480753EEEB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE80E043-5DCC-4E3D-A553-0D480753EEEB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE80E043-5DCC-4E3D-A553-0D480753EEEB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE80E043-5DCC-4E3D-A553-0D480753EEEB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
