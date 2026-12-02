@@ -34,6 +34,27 @@ public sealed class StarlingProfileBuilder<TProfile, TContext, TCandidate> : ISt
         return this;
     }
 
+    public IStarlingProfileBuilder<TProfile, TContext, TCandidate> UsePriorityResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TResolver : class, IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate>
+    {
+        _services.Add(new ServiceDescriptor(typeof(IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate>), typeof(TResolver), lifetime));
+        return this;
+    }
+
+    public IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseMetricsResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TResolver : class, IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate>
+    {
+        _services.Add(new ServiceDescriptor(typeof(IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate>), typeof(TResolver), lifetime));
+        return this;
+    }
+
+    public IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseSelectionKeyResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TResolver : class, IProfileSelectionKeyResolver<TProfile, TContext, TCandidate>
+    {
+        _services.Add(new ServiceDescriptor(typeof(IProfileSelectionKeyResolver<TProfile, TContext, TCandidate>), typeof(TResolver), lifetime));
+        return this;
+    }
+
     public IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseStrategy<TStrategy>(ServiceLifetime lifetime = ServiceLifetime.Singleton)
         where TStrategy : class, ISelectionStrategy<TContext, TCandidate>
     {
