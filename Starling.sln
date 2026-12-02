@@ -14,6 +14,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.FunctionalTests", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.Samples.Tickets", "samples\Starling.Samples.Tickets\Starling.Samples.Tickets.csproj", "{0A38138A-29C2-4354-85BE-00B2A8CDE884}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.Samples.Dashboard", "samples\Starling.Samples.Dashboard\Starling.Samples.Dashboard.csproj", "{D40958D3-D551-4746-B796-2E28C061863F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -44,5 +46,9 @@ Global
 		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D40958D3-D551-4746-B796-2E28C061863F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D40958D3-D551-4746-B796-2E28C061863F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D40958D3-D551-4746-B796-2E28C061863F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D40958D3-D551-4746-B796-2E28C061863F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

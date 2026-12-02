@@ -12,3 +12,5 @@ All notable changes to Starling packages will be documented in this file.
 - Added granular 100% line-and-branch coverage gates for all supported frameworks, plus end-to-end ticket-assignment workflows for distribution, affinity, health routing, failover, and no-selection outcomes.
 - Expanded the runnable ticket sample with capacity, sticky-affinity, health-aware, and priority-failover profiles.
 - Added provider-neutral selection telemetry sinks with success, no-target, faulted, and cancelled outcomes, duration, evaluated snapshots, and profile-scoped DI registration.
+- Added the eligible-membership snapshot identifier to selection telemetry so adapters can recognize dynamic candidate changes.
+- Added a .NET 10 Zoorce Web UI dashboard sample that projects provider-neutral telemetry into a live, bounded balance map over Server-Sent Events.

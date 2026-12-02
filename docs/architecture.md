@@ -47,9 +47,11 @@ Selection metrics and selection telemetry are separate concerns:
 - `CandidateMetrics` is decision input supplied before the strategy runs.
 - `SelectionTelemetry<TContext, TCandidate>` is a completed-attempt event supplied after the pipeline finishes.
 
-The telemetry event carries the original request, immutable evaluated candidates, strategy name, result or exception, outcome, completion time, and duration. The core accepts `ISelectionTelemetrySink<TContext, TCandidate>`; DI profiles expose the equivalent `IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>` through `AddTelemetrySink<TSink>()`.
+The telemetry event carries the original request, immutable evaluated candidates, the eligible-membership `SnapshotId` when selection reached a candidate snapshot, strategy name, result or exception, outcome, completion time, and duration. The core accepts `ISelectionTelemetrySink<TContext, TCandidate>`; DI profiles expose the equivalent `IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>` through `AddTelemetrySink<TSink>()`.
 
 There is intentionally no built-in backend adapter. A future package can map the neutral event into traces, logs, meters, counters, histograms, or audit events without changing the core contracts. The pipeline catches sink failures so a telemetry outage cannot modify routing behavior. Adapter authors decide which workload values are safe to expose and which dimensions have acceptable cardinality.
+
+`Starling.Samples.Dashboard` demonstrates a UI adapter boundary. Its in-memory map projects only `profile + scope + candidateId`, strategy outcome, evaluated metrics, and snapshot membership; it does not publish application contexts or affinity keys. Candidate disappearance is first shown as `stale` and then expired, while a still-supplied but ineligible candidate remains `filtered`. This preserves map identity under dynamic candidate resolution without claiming that the UI is part of the balancing engine.
 
 ## Strategy families
 

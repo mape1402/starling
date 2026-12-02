@@ -6,6 +6,7 @@ public sealed class SelectionTelemetry<TContext, TCandidate>
     public SelectionTelemetry(
         SelectionRequest<TContext, TCandidate> request,
         IReadOnlyList<EvaluatedCandidate<TCandidate>> eligibleCandidates,
+        string? snapshotId,
         string strategy,
         SelectionTelemetryOutcome outcome,
         SelectionResult<TCandidate>? result,
@@ -15,6 +16,7 @@ public sealed class SelectionTelemetry<TContext, TCandidate>
     {
         Request = request;
         EligibleCandidates = eligibleCandidates;
+        SnapshotId = snapshotId;
         Strategy = strategy;
         Outcome = outcome;
         Result = result;
@@ -40,6 +42,9 @@ public sealed class SelectionTelemetry<TContext, TCandidate>
 
     /// <summary>Gets the number of candidates that reached the strategy.</summary>
     public int EligibleCandidateCount => EligibleCandidates.Count;
+
+    /// <summary>Gets the stable identifier of the eligible-candidate membership snapshot, when one was produced.</summary>
+    public string? SnapshotId { get; }
 
     /// <summary>Gets the strategy name associated with the attempt.</summary>
     public string Strategy { get; }
