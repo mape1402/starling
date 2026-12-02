@@ -8,43 +8,49 @@ public sealed class ProfileLoadBalancerValidationTests
     [Fact]
     public void Constructor_rejects_a_null_candidate_resolver()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(null!, Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), new StrategyResolver()));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(null!, Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), new StrategyResolver()));
     }
 
     [Fact]
     public void Constructor_rejects_a_null_eligibility_collection()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), null!, new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), new StrategyResolver()));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), null!, new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), new StrategyResolver()));
     }
 
     [Fact]
     public void Constructor_rejects_a_null_weight_resolver()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), null!, new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), new StrategyResolver()));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), null!, new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), new StrategyResolver()));
     }
 
     [Fact]
     public void Constructor_rejects_a_null_priority_resolver()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), null!, new MetricsResolver(), new SelectionKeyResolver(), new StrategyResolver()));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), null!, new MetricsResolver(), new SelectionKeyResolver(), Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), new StrategyResolver()));
     }
 
     [Fact]
     public void Constructor_rejects_a_null_metrics_resolver()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), null!, new SelectionKeyResolver(), new StrategyResolver()));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), null!, new SelectionKeyResolver(), Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), new StrategyResolver()));
     }
 
     [Fact]
     public void Constructor_rejects_a_null_selection_key_resolver()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), null!, new StrategyResolver()));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), null!, Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), new StrategyResolver()));
+    }
+
+    [Fact]
+    public void Constructor_rejects_a_null_telemetry_sink_collection()
+    {
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), null!, new StrategyResolver()));
     }
 
     [Fact]
     public void Constructor_rejects_a_null_strategy_resolver()
     {
-        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), null!));
+        Assert.Throws<ArgumentNullException>(() => new ProfileLoadBalancer<Profile, string, string>(new CandidateResolver(), Array.Empty<IProfileCandidateEligibility<Profile, string, string>>(), new WeightResolver(), new PriorityResolver(), new MetricsResolver(), new SelectionKeyResolver(), Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(), null!));
     }
 
     [Fact]
@@ -78,6 +84,7 @@ public sealed class ProfileLoadBalancerValidationTests
         IProfileCandidatePriorityResolver<Profile, string, string>? priorityResolver = null,
         IProfileCandidateMetricsResolver<Profile, string, string>? metricsResolver = null,
         IProfileSelectionKeyResolver<Profile, string, string>? selectionKeyResolver = null,
+        IEnumerable<IProfileSelectionTelemetrySink<Profile, string, string>>? telemetrySinks = null,
         ISelectionStrategyResolver<Profile, string, string>? strategyResolver = null) =>
         new(
             candidateResolver ?? new CandidateResolver(),
@@ -86,6 +93,7 @@ public sealed class ProfileLoadBalancerValidationTests
             priorityResolver ?? new PriorityResolver(),
             metricsResolver ?? new MetricsResolver(),
             selectionKeyResolver ?? new SelectionKeyResolver(),
+            telemetrySinks ?? Array.Empty<IProfileSelectionTelemetrySink<Profile, string, string>>(),
             strategyResolver ?? new StrategyResolver());
 
     private sealed class Profile;

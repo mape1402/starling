@@ -55,6 +55,13 @@ public sealed class StarlingProfileBuilder<TProfile, TContext, TCandidate> : ISt
         return this;
     }
 
+    public IStarlingProfileBuilder<TProfile, TContext, TCandidate> AddTelemetrySink<TSink>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TSink : class, IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>
+    {
+        _services.Add(new ServiceDescriptor(typeof(IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>), typeof(TSink), lifetime));
+        return this;
+    }
+
     public IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseStrategy<TStrategy>(ServiceLifetime lifetime = ServiceLifetime.Singleton)
         where TStrategy : class, ISelectionStrategy<TContext, TCandidate>
     {

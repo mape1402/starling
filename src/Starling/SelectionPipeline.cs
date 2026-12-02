@@ -11,57 +11,81 @@ public sealed class SelectionPipeline<TContext, TCandidate>
     private readonly ICandidateWeightResolver<TContext, TCandidate> _weightResolver;
     private readonly ICandidatePriorityResolver<TContext, TCandidate> _priorityResolver;
     private readonly ICandidateMetricsResolver<TContext, TCandidate> _metricsResolver;
+    private readonly IReadOnlyList<ISelectionTelemetrySink<TContext, TCandidate>> _telemetrySinks;
+    private readonly TimeProvider _timeProvider;
 
     public SelectionPipeline(
         ISelectionStrategy<TContext, TCandidate> strategy,
         IEnumerable<ICandidateEligibility<TContext, TCandidate>>? eligibilities = null,
         ICandidateWeightResolver<TContext, TCandidate>? weightResolver = null,
         ICandidatePriorityResolver<TContext, TCandidate>? priorityResolver = null,
-        ICandidateMetricsResolver<TContext, TCandidate>? metricsResolver = null)
+        ICandidateMetricsResolver<TContext, TCandidate>? metricsResolver = null,
+        IEnumerable<ISelectionTelemetrySink<TContext, TCandidate>>? telemetrySinks = null,
+        TimeProvider? timeProvider = null)
     {
         _strategy = strategy ?? throw new ArgumentNullException(nameof(strategy));
         _eligibilities = Array.AsReadOnly((eligibilities ?? Array.Empty<ICandidateEligibility<TContext, TCandidate>>()).ToArray());
         _weightResolver = weightResolver ?? new BaseCandidateWeightResolver<TContext, TCandidate>();
         _priorityResolver = priorityResolver ?? new BaseCandidatePriorityResolver<TContext, TCandidate>();
         _metricsResolver = metricsResolver ?? new EmptyCandidateMetricsResolver<TContext, TCandidate>();
+        _telemetrySinks = Array.AsReadOnly((telemetrySinks ?? Array.Empty<ISelectionTelemetrySink<TContext, TCandidate>>()).ToArray());
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public ValueTask<SelectionResult<TCandidate>> SelectAsync(SelectionRequest<TContext, TCandidate> request, CancellationToken cancellationToken = default)
+    public async ValueTask<SelectionResult<TCandidate>> SelectAsync(SelectionRequest<TContext, TCandidate> request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-
+        var startedTimestamp = _telemetrySinks.Count == 0 ? 0 : _timeProvider.GetTimestamp();
         var evaluated = new List<EvaluatedCandidate<TCandidate>>(request.CandidateSet.Candidates.Count);
-        var candidateIds = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var candidate in request.CandidateSet.Candidates)
+        try
         {
-            if (!candidateIds.Add(candidate.Id))
+            cancellationToken.ThrowIfCancellationRequested();
+            var candidateIds = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var candidate in request.CandidateSet.Candidates)
             {
-                throw new InvalidOperationException($"Candidate set '{request.CandidateSet.Scope}' contains the duplicate candidate id '{candidate.Id}'.");
+                if (!candidateIds.Add(candidate.Id))
+                {
+                    throw new InvalidOperationException($"Candidate set '{request.CandidateSet.Scope}' contains the duplicate candidate id '{candidate.Id}'.");
+                }
+
+                if (_eligibilities.Any(eligibility => !eligibility.IsEligible(request.Context, candidate)))
+                {
+                    continue;
+                }
+
+                var effectiveWeight = _weightResolver.GetWeight(request.Context, candidate);
+                var effectivePriority = _priorityResolver.GetPriority(request.Context, candidate);
+                var metrics = _metricsResolver.GetMetrics(request.Context, candidate);
+                ArgumentNullException.ThrowIfNull(metrics);
+                evaluated.Add(new EvaluatedCandidate<TCandidate>(candidate, effectiveWeight, effectivePriority, metrics));
             }
 
-            if (_eligibilities.Any(eligibility => !eligibility.IsEligible(request.Context, candidate)))
+            if (evaluated.Count == 0)
             {
-                continue;
+                var noTarget = SelectionResult<TCandidate>.NoTarget(_strategy.Name, "No eligible candidates were available.");
+                await PublishAsync(request, evaluated, noTarget, SelectionTelemetryOutcome.NoTarget, null, startedTimestamp).ConfigureAwait(false);
+                return noTarget;
             }
 
-            var effectiveWeight = _weightResolver.GetWeight(request.Context, candidate);
-            var effectivePriority = _priorityResolver.GetPriority(request.Context, candidate);
-            var metrics = _metricsResolver.GetMetrics(request.Context, candidate);
-            ArgumentNullException.ThrowIfNull(metrics);
-            evaluated.Add(new EvaluatedCandidate<TCandidate>(candidate, effectiveWeight, effectivePriority, metrics));
-        }
+            evaluated.Sort(static (left, right) => StringComparer.Ordinal.Compare(left.Candidate.Id, right.Candidate.Id));
+            var context = new SelectionContext<TContext, TCandidate>(request, Array.AsReadOnly(evaluated.ToArray()), CreateSnapshotId(evaluated));
+            var result = await _strategy.SelectAsync(context, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(result);
 
-        if (evaluated.Count == 0)
+            var outcome = result.HasTarget ? SelectionTelemetryOutcome.Selected : SelectionTelemetryOutcome.NoTarget;
+            await PublishAsync(request, evaluated, result, outcome, null, startedTimestamp).ConfigureAwait(false);
+            return result;
+        }
+        catch (Exception exception)
         {
-            return ValueTask.FromResult(SelectionResult<TCandidate>.NoTarget(_strategy.Name, "No eligible candidates were available."));
+            var outcome = exception is OperationCanceledException && cancellationToken.IsCancellationRequested
+                ? SelectionTelemetryOutcome.Cancelled
+                : SelectionTelemetryOutcome.Faulted;
+            await PublishAsync(request, evaluated, null, outcome, exception, startedTimestamp).ConfigureAwait(false);
+            throw;
         }
-
-        evaluated.Sort(static (left, right) => StringComparer.Ordinal.Compare(left.Candidate.Id, right.Candidate.Id));
-        var context = new SelectionContext<TContext, TCandidate>(request, Array.AsReadOnly(evaluated.ToArray()), CreateSnapshotId(evaluated));
-
-        return _strategy.SelectAsync(context, cancellationToken);
     }
 
     private static string CreateSnapshotId(IEnumerable<EvaluatedCandidate<TCandidate>> candidates)
@@ -77,6 +101,42 @@ public sealed class SelectionPipeline<TContext, TCandidate>
         }
 
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+    }
+
+    private async ValueTask PublishAsync(
+        SelectionRequest<TContext, TCandidate> request,
+        IReadOnlyList<EvaluatedCandidate<TCandidate>> evaluated,
+        SelectionResult<TCandidate>? result,
+        SelectionTelemetryOutcome outcome,
+        Exception? exception,
+        long startedTimestamp)
+    {
+        if (_telemetrySinks.Count == 0)
+        {
+            return;
+        }
+
+        var telemetry = new SelectionTelemetry<TContext, TCandidate>(
+            request,
+            Array.AsReadOnly(evaluated.ToArray()),
+            _strategy.Name,
+            outcome,
+            result,
+            exception,
+            _timeProvider.GetUtcNow(),
+            _timeProvider.GetElapsedTime(startedTimestamp));
+
+        foreach (var telemetrySink in _telemetrySinks)
+        {
+            try
+            {
+                await telemetrySink.TrackAsync(telemetry).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Telemetry failures must never change a selection result.
+            }
+        }
     }
 
     private sealed class BaseCandidateWeightResolver<TRequest, TTarget> : ICandidateWeightResolver<TRequest, TTarget>

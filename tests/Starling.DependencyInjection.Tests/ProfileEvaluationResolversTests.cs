@@ -15,6 +15,7 @@ public sealed class ProfileEvaluationResolversTests
             .UsePriorityResolver<PriorityResolver>()
             .UseMetricsResolver<MetricsResolver>()
             .UseSelectionKeyResolver<SelectionKeyResolver>()
+            .AddTelemetrySink<TelemetrySink>()
             .UseStrategy<RecordingStrategy>();
 
         using var provider = services.BuildServiceProvider();
@@ -23,12 +24,14 @@ public sealed class ProfileEvaluationResolversTests
 
         var result = await balancer.SelectAsync(new WorkItem("T-100"));
         var strategy = provider.GetRequiredService<RecordingStrategy>();
+        var telemetrySink = Assert.IsType<TelemetrySink>(scope.ServiceProvider.GetServices<IProfileSelectionTelemetrySink<Profile, WorkItem, Worker>>().Single());
 
         Assert.Equal("alpha", result.Target!.Id);
         Assert.NotNull(strategy.Context);
         Assert.Equal("ticket:T-100", strategy.Context!.SelectionKey);
         Assert.Equal(4, strategy.Context.Candidates.Single(candidate => candidate.Candidate.Id == "alpha").EffectivePriority);
         Assert.Equal(3, strategy.Context.Candidates.Single(candidate => candidate.Candidate.Id == "bravo").Metrics.ActiveAssignments);
+        Assert.Equal(SelectionTelemetryOutcome.Selected, Assert.Single(telemetrySink.Events).Outcome);
     }
 
     private sealed class Profile;
@@ -68,6 +71,17 @@ public sealed class ProfileEvaluationResolversTests
         {
             Context = context;
             return ValueTask.FromResult(SelectionResult<Worker>.Selected(context.Candidates[0].Candidate, Name));
+        }
+    }
+
+    private sealed class TelemetrySink : IProfileSelectionTelemetrySink<Profile, WorkItem, Worker>
+    {
+        public List<SelectionTelemetry<WorkItem, Worker>> Events { get; } = [];
+
+        public ValueTask TrackAsync(SelectionTelemetry<WorkItem, Worker> telemetry, CancellationToken cancellationToken = default)
+        {
+            Events.Add(telemetry);
+            return ValueTask.CompletedTask;
         }
     }
 }

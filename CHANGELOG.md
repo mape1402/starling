@@ -11,3 +11,4 @@ All notable changes to Starling packages will be documented in this file.
 - Added DI defaults and extension points for random sources, priority, metrics, and selection keys.
 - Added granular 100% line-and-branch coverage gates for all supported frameworks, plus end-to-end ticket-assignment workflows for distribution, affinity, health routing, failover, and no-selection outcomes.
 - Expanded the runnable ticket sample with capacity, sticky-affinity, health-aware, and priority-failover profiles.
+- Added provider-neutral selection telemetry sinks with success, no-target, faulted, and cancelled outcomes, duration, evaluated snapshots, and profile-scoped DI registration.

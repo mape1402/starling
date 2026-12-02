@@ -23,6 +23,9 @@ public interface IStarlingProfileBuilder<TProfile, TContext, TCandidate>
     IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseSelectionKeyResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TResolver : class, IProfileSelectionKeyResolver<TProfile, TContext, TCandidate>;
 
+    IStarlingProfileBuilder<TProfile, TContext, TCandidate> AddTelemetrySink<TSink>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TSink : class, IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>;
+
     IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseStrategy<TStrategy>(ServiceLifetime lifetime = ServiceLifetime.Singleton)
         where TStrategy : class, ISelectionStrategy<TContext, TCandidate>;
 
