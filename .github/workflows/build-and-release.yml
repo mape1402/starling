@@ -36,6 +36,7 @@ on:
 env:
   CHANGELOG_PATH: CHANGELOG.md
   CONFIGURATION: Release
+  COVERAGE_OUTPUT: ./artifacts/coverage
   NUGET_OUTPUT: ./nupkgs
   NUGET_SOURCE: https://api.nuget.org/v3/index.json
   NUGET_USER: ${{ vars.NUGET_USER }}
@@ -94,6 +95,37 @@ jobs:
       - name: Test
         if: steps.target.outputs.has_target == 'true'
         run: dotnet test "${{ steps.target.outputs.path }}" --no-build --configuration "$CONFIGURATION" --verbosity normal
+
+      - name: Enforce core coverage
+        if: steps.target.outputs.has_target == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          while IFS='|' read -r project module_filter; do
+            name="$(basename "$project" .csproj)"
+            dotnet test "$project" \
+              --no-build \
+              --configuration "$CONFIGURATION" \
+              /p:CollectCoverage=true \
+              "/p:CoverletOutput=$COVERAGE_OUTPUT/$name/" \
+              /p:CoverletOutputFormat=cobertura \
+              "/p:Include=$module_filter" \
+              /p:Threshold=100 \
+              /p:ThresholdType="line,branch" \
+              /p:ThresholdStat=total
+          done <<'PROJECTS'
+          tests/Starling.Tests/Starling.Tests.csproj|[Starling]*
+          tests/Starling.DependencyInjection.Tests/Starling.DependencyInjection.Tests.csproj|[Starling.DependencyInjection]*
+          PROJECTS
+
+      - name: Upload coverage reports
+        if: steps.target.outputs.has_target == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: ${{ env.COVERAGE_OUTPUT }}
+          if-no-files-found: error
 
   release:
     needs: build-and-test

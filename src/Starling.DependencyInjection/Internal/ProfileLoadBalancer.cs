@@ -18,7 +18,7 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         _eligibilities = Array.AsReadOnly((eligibilities ?? throw new ArgumentNullException(nameof(eligibilities))).ToArray());
         _weightResolver = weightResolver ?? throw new ArgumentNullException(nameof(weightResolver));
         _strategyResolver = strategyResolver ?? throw new ArgumentNullException(nameof(strategyResolver));
-        _profileId = typeof(TProfile).FullName ?? typeof(TProfile).Name;
+        _profileId = typeof(TProfile).FullName!;
     }
 
     public async ValueTask<SelectionResult<TCandidate>> SelectAsync(TContext context, CancellationToken cancellationToken = default)

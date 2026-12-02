@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.Tests", "tests\Sta
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.DependencyInjection.Tests", "tests\Starling.DependencyInjection.Tests\Starling.DependencyInjection.Tests.csproj", "{99C459D0-5677-43A9-9C9A-45E59E1B238D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.FunctionalTests", "tests\Starling.FunctionalTests\Starling.FunctionalTests.csproj", "{CD1A2E92-6FBF-4B9F-9E90-0784F69BFB65}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Starling.Samples.Tickets", "samples\Starling.Samples.Tickets\Starling.Samples.Tickets.csproj", "{0A38138A-29C2-4354-85BE-00B2A8CDE884}"
 EndProject
 Global
@@ -34,6 +36,10 @@ Global
 		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{99C459D0-5677-43A9-9C9A-45E59E1B238D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CD1A2E92-6FBF-4B9F-9E90-0784F69BFB65}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CD1A2E92-6FBF-4B9F-9E90-0784F69BFB65}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CD1A2E92-6FBF-4B9F-9E90-0784F69BFB65}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CD1A2E92-6FBF-4B9F-9E90-0784F69BFB65}.Release|Any CPU.Build.0 = Release|Any CPU
 		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0A38138A-29C2-4354-85BE-00B2A8CDE884}.Release|Any CPU.ActiveCfg = Release|Any CPU

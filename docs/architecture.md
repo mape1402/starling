@@ -57,3 +57,9 @@ Membership changes are detected by the ordered candidate identifiers and reset s
 - Keep eligibility and weight evaluation pure and fast.
 - Use `ISelectionStrategyResolver` when the strategy depends on context; use `UseStrategy<TStrategy>()` when it is fixed.
 - Keep execution, assignment persistence, and retries outside Starling.
+
+## Verification strategy
+
+Unit tests are kept granular: one behavior, validation rule, state transition, or algorithm property per test. The core and DI test projects enforce 100% line and branch coverage independently on every target framework.
+
+`Starling.FunctionalTests` is intentionally separate from that gate. It exercises an application-shaped workflow end to end: DI module registration, scoped workload services, candidate resolution, eligibility, weighted distribution, optimistic state updates, and a no-eligible-candidate outcome.
