@@ -68,6 +68,10 @@ Both strategies use a profile-and-scope state key. The built-in `InMemorySelecti
 
 Starling deliberately does not execute work, persist assignments, poll health checks, discover infrastructure, make HTTP calls, or require a database, cache, or DI container. Those behaviors remain in application code or optional integrations.
 
+## Quality gates
+
+The core and DI packages each maintain 100% line and branch coverage on `net8.0`, `net9.0`, and `net10.0`. Tests are intentionally small and behavior-focused; the separate functional suite validates concurrent ticket assignment through a complete DI profile.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
