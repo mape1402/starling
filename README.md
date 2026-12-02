@@ -59,6 +59,16 @@ public sealed class TicketAssignmentService(
 
 The client neither finds candidates nor knows which strategy applies. See the runnable [`Starling.Samples.Tickets`](samples/Starling.Samples.Tickets) sample and [architecture guide](docs/architecture.md).
 
+## Live balance map sample
+
+`Starling.Samples.Dashboard` is a .NET 10 Razor Pages sample that uses the Zoorce Web UI shell to render a live balance map. It is deliberately a host-side integration, not part of either Starling package:
+
+```bash
+dotnet run --project samples/Starling.Samples.Dashboard
+```
+
+The sample turns `SelectionTelemetry` into a bounded browser projection over Server-Sent Events. It identifies each node by `profile + scope + candidateId`, never serializes workload contexts or selection keys, and represents dynamic membership as `eligible`, `filtered`, or temporarily `stale`. Its adapter is intentionally small: a production host can replace the in-memory projection and SSE transport with a secured API, SignalR, OpenTelemetry, or its own event pipeline without coupling the engine to a UI provider.
+
 ## Evaluation model
 
 `Candidate<T>` carries the application-owned target, stable identifier, `BaseWeight`, and `BasePriority` (lower wins). For every selection, Starling builds an immutable evaluated snapshot:
@@ -74,7 +84,7 @@ Resolvers are profile-scoped. Ten operations can share a host registration while
 
 ## Telemetry-ready, provider-neutral
 
-`CandidateMetrics` is input to a routing decision. `SelectionTelemetry<TContext, TCandidate>` is the outcome of that decision. It contains the request, evaluated snapshot, stable profile/scope/candidate counts, strategy name, result or exception, outcome (`Selected`, `NoTarget`, `Faulted`, or `Cancelled`), completion time, and duration.
+`CandidateMetrics` is input to a routing decision. `SelectionTelemetry<TContext, TCandidate>` is the outcome of that decision. It contains the request, evaluated snapshot, stable profile/scope/candidate counts, an eligible-membership `SnapshotId` when a strategy received a snapshot, strategy name, result or exception, outcome (`Selected`, `NoTarget`, `Faulted`, or `Cancelled`), completion time, and duration.
 
 Core consumers can pass `ISelectionTelemetrySink<TContext, TCandidate>` instances to `SelectionPipeline`. DI consumers register one or more sinks on the profile:
 

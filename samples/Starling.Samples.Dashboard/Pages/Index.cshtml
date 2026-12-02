@@ -1,0 +1,112 @@
+@page
+@using Microsoft.AspNetCore.Html
+@using Zoorce.Web.UI.Foundation.Components
+@{
+    ViewData["Title"] = "Balance map";
+}
+
+<section data-balance-map>
+    <div class="starling-signal-strip" aria-label="Balance map metrics">
+        <div><span>Selections</span><strong id="map-total">—</strong></div>
+        <div><span>Eligible</span><strong id="map-active">—</strong></div>
+        <div><span>No target</span><strong id="map-no-target">—</strong></div>
+        <div><span>Scopes</span><strong id="map-scopes">—</strong></div>
+    </div>
+
+    <div class="starling-map-layout">
+        <article class="z-card starling-map-card">
+            <div class="z-card-header">
+                <div>
+                    <h2 class="z-card-title">Routing topology</h2>
+                    <p class="z-card-caption">Choose a profile, then inspect its live routing decisions.</p>
+                </div>
+                <div class="starling-map-actions">
+                    <span class="z-status z-status-success" id="map-connection" aria-live="polite">Connecting</span>
+                    <button class="z-button z-button-ghost z-button-sm" id="map-recenter" type="button">Recenter</button>
+                    <button class="z-button z-button-ghost z-button-sm" id="map-pause" type="button" aria-pressed="false">Pause</button>
+                    <span class="z-badge z-badge-primary" id="map-revision">revision —</span>
+                </div>
+            </div>
+            <div class="starling-map-workspace">
+                <aside class="starling-profile-picker" aria-label="Balance profiles">
+                    <div class="starling-profile-picker-heading">
+                        <span>Profiles</span>
+                        <strong id="map-profile-count">—</strong>
+                    </div>
+                    <label class="starling-profile-search">
+                        <span class="z-visually-hidden">Search profiles</span>
+                        <input id="map-profile-search" type="search" placeholder="Search profiles…" autocomplete="off" aria-controls="map-profile-list" aria-describedby="map-profile-results" />
+                    </label>
+                    <p class="starling-profile-results" id="map-profile-results" aria-live="polite"></p>
+                    <div class="starling-profile-list" id="map-profile-list" role="listbox" aria-label="Choose a balance profile"></div>
+                </aside>
+                <div class="starling-map-viewport">
+                    <div class="starling-map-legend" aria-label="Map legend">
+                        <span><i class="is-eligible"></i>Eligible</span>
+                        <span><i class="is-filtered"></i>Filtered</span>
+                        <span><i class="is-stale"></i>Stale</span>
+                        <span><i class="is-flow"></i>Selection flow</span>
+                    </div>
+                    <div class="starling-map-stage" aria-label="Interactive balance topology. Select a candidate to inspect its routing details.">
+                        <svg id="balance-map" class="starling-map-canvas" viewBox="0 0 1080 620" role="img" aria-label="Live balance topology"></svg>
+                        <p class="starling-map-empty" id="map-empty">Waiting for the first balancing decision…</p>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+</section>
+
+@await Component.InvokeAsync("ZoorceDrawer", new ZoorceDrawerOptions
+{
+    Id = "candidate-inspector",
+    Title = "Candidate inspector",
+    Description = "Live evaluated values from the latest selection.",
+    Position = ZoorceDrawerPosition.End,
+    Size = ZoorceDrawerSize.Default,
+    CssClass = "starling-candidate-drawer",
+    Body = new HtmlString("<div class=\"starling-inspector-empty\" id=\"map-detail\" aria-live=\"polite\">Select a candidate in the map.</div>")
+})
+
+@section Scripts {
+    <script src="/js/balance-map.js" asp-append-version="true"></script>
+}
+
+<style>
+    .z-brand-mark { position: relative; color: transparent; background: transparent !important; border: 0; border-radius: 0; box-shadow: none; }
+    .z-brand-mark::before { display: block; width: 42px; height: 42px; content: ""; background: url('/images/starling-icon.png') center / contain no-repeat; }
+    .z-eyebrow { display: none; }
+    section[data-balance-map] { display: flex; flex-direction: column; height: calc(100dvh - 116px); min-height: 0; }
+    .starling-signal-strip { display: flex; flex: 0 0 auto; align-items: stretch; margin-bottom: 10px; overflow: hidden; border: 1px solid var(--z-border, rgba(255,255,255,.12)); border-radius: 12px; background: color-mix(in srgb, var(--z-surface, #fff) 82%, transparent); }.starling-signal-strip > div { display: grid; flex: 1; gap: 1px; min-width: 0; padding: 8px 16px; border-inline-end: 1px solid var(--z-border, rgba(255,255,255,.12)); }.starling-signal-strip > div:last-child { border: 0; }.starling-signal-strip span { color: var(--z-muted); font-size: .68rem; font-weight: 650; text-transform: uppercase; letter-spacing: .045em; }.starling-signal-strip strong { font-size: 1.12rem; font-variant-numeric: tabular-nums; }
+    .starling-map-layout { display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
+    .starling-map-card { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }.starling-map-actions { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 8px; }.starling-map-actions .z-button { min-height: 30px; }
+    .starling-map-workspace { display: flex; flex: 1 1 auto; min-height: 0; margin-top: 12px; border-top: 1px solid color-mix(in srgb, var(--z-border) 72%, transparent); }
+    .starling-profile-picker { display: flex; flex: 0 0 206px; flex-direction: column; min-width: 0; padding: 13px 12px 12px 0; border-inline-end: 1px solid var(--z-border); }
+    .starling-profile-picker-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 5px 9px; color: var(--z-muted); font-size: .68rem; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+    .starling-profile-picker-heading strong { color: var(--z-primary); font-size: .72rem; font-variant-numeric: tabular-nums; }
+    .starling-profile-search { display: block; padding: 0 0 8px; }.starling-profile-search input { width: 100%; min-height: 32px; padding: 0 10px; color: var(--z-text); background: var(--z-subtle); border: 1px solid var(--z-border); border-radius: 8px; font: inherit; font-size: .75rem; outline: none; }.starling-profile-search input:focus { border-color: var(--z-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--z-primary) 20%, transparent); }
+    .starling-profile-results { min-height: 16px; margin: 0 0 6px; color: var(--z-muted); font-size: .66rem; line-height: 1.3; }
+    .starling-profile-list { display: grid; align-content: start; gap: 5px; min-height: 0; overflow: auto; padding-inline-end: 8px; }
+    .starling-profile-option { display: grid; gap: 3px; width: 100%; min-width: 0; padding: 9px 10px; color: var(--z-muted); cursor: pointer; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 9px; transition: border-color .16s, background .16s, color .16s; }
+    .starling-profile-option:hover { color: var(--z-text); background: var(--z-subtle); }.starling-profile-option[aria-selected="true"] { color: var(--z-text); border-color: color-mix(in srgb, var(--z-primary) 35%, var(--z-border)); background: color-mix(in srgb, var(--z-primary) 11%, var(--z-surface)); }.starling-profile-option strong { overflow: hidden; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }.starling-profile-option small { overflow: hidden; color: inherit; font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+    .starling-map-viewport { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; padding-inline-start: 14px; }
+    .starling-map-stage { position: relative; flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; margin-top: 10px; border: 1px solid var(--z-border, rgba(255,255,255,.1)); border-radius: 12px; background: radial-gradient(circle at 14% 20%, color-mix(in srgb, var(--z-primary) 12%, transparent), transparent 35%), var(--z-elevated, rgba(255,255,255,.03)); cursor: grab; touch-action: none; user-select: none; }
+    .starling-map-stage.is-panning { cursor: grabbing; }
+    .starling-map-canvas { display: block; width: 100%; height: 100%; }
+    .starling-map-empty { position: absolute; inset: 50% auto auto 50%; margin: 0; transform: translate(-50%, -50%); color: var(--z-muted); white-space: nowrap; }
+    .starling-map-legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--z-muted); font-size: .82rem; }
+    .starling-map-legend span { display: inline-flex; gap: 6px; align-items: center; }
+    .starling-map-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+    .starling-map-legend .is-eligible { background: #35dc95; }.starling-map-legend .is-filtered { background: #f1ae4b; }.starling-map-legend .is-stale { background: #8791a2; }.starling-map-legend .is-flow { background: var(--z-primary); box-shadow: 0 0 8px var(--z-primary); }
+    .starling-inspector-empty { padding: 18px 0 4px; color: var(--z-muted); }
+    .starling-detail-list { display: grid; grid-template-columns: 1fr auto; gap: 11px 16px; margin: 20px 0 0; }
+    .starling-detail-list dt { color: var(--z-muted); }.starling-detail-list dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+    .starling-detail-state { display: inline-flex; padding: 4px 9px; border-radius: 99px; text-transform: capitalize; font-size: .78rem; background: color-mix(in srgb, var(--z-primary) 18%, transparent); }
+    .starling-link { fill: none; stroke: var(--z-border, rgba(255,255,255,.22)); stroke-width: 2; }.starling-link.is-flow { stroke: var(--z-primary); opacity: .8; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--z-primary) 72%, transparent)); }
+    .starling-profile-box, .starling-scope-box, .starling-candidate-box { stroke-width: 1.2; }.starling-profile-box { fill: color-mix(in srgb, var(--z-primary) 16%, var(--z-elevated)); stroke: color-mix(in srgb, var(--z-primary) 54%, var(--z-border)); }.starling-scope-box { fill: var(--z-elevated); stroke: var(--z-border); }.starling-candidate-box { fill: var(--z-surface); stroke: var(--z-border); }
+    .starling-node-kicker { fill: var(--z-primary); font-size: 10px; font-weight: 800; letter-spacing: .12em; }.starling-node-title { fill: var(--z-text); font-size: 15px; font-weight: 700; }.starling-node-caption { fill: var(--z-muted); font-size: 11px; }
+    .starling-candidate-node { cursor: pointer; outline: none; }.starling-candidate-node:focus .starling-candidate-box, .starling-candidate-node.is-selected .starling-candidate-box { stroke: var(--z-primary); stroke-width: 2.5; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--z-primary) 60%, transparent)); }.starling-candidate-node.is-eligible .starling-candidate-state { fill: #35dc95; }.starling-candidate-node.is-filtered .starling-candidate-state { fill: #f1ae4b; }.starling-candidate-node.is-stale .starling-candidate-state { fill: #8791a2; }.starling-candidate-node.is-stale { opacity: .56; }
+    .starling-candidate-drawer { max-width: min(430px, 94vw); }.starling-candidate-drawer .z-component-drawer-body { padding-top: 4px; }
+    @@media (max-width: 850px) { section[data-balance-map] { height: calc(100dvh - 100px); } }
+    @@media (max-width: 720px) { .starling-signal-strip { display: grid; grid-template-columns: 1fr 1fr; }.starling-signal-strip > div:nth-child(2) { border-inline-end: 0; }.starling-signal-strip > div:nth-child(-n+2) { border-bottom: 1px solid var(--z-border, rgba(255,255,255,.12)); }.starling-map-actions { justify-content: start; margin-top: 10px; }.starling-map-workspace { flex-direction: column; }.starling-profile-picker { flex: 0 0 auto; padding: 12px 0; border-inline-end: 0; border-bottom: 1px solid var(--z-border); }.starling-profile-search { max-width: 280px; }.starling-profile-list { display: flex; overflow-x: auto; overflow-y: hidden; padding: 0 0 2px; }.starling-profile-option { flex: 0 0 164px; }.starling-map-viewport { padding: 12px 0 0; } }
+</style>

@@ -27,6 +27,7 @@ public sealed class SelectionTelemetryTests
         Assert.Equal(2, telemetry.CandidateCount);
         Assert.Equal(2, telemetry.EligibleCandidates.Count);
         Assert.Equal(2, telemetry.EligibleCandidateCount);
+        Assert.NotNull(telemetry.SnapshotId);
         Assert.Equal(result.Target!.Id, telemetry.SelectedCandidateId);
         Assert.True(telemetry.CompletedAt <= DateTimeOffset.UtcNow);
         Assert.True(telemetry.Duration >= TimeSpan.Zero);
@@ -49,6 +50,7 @@ public sealed class SelectionTelemetryTests
         Assert.Same(result, telemetry.Result);
         Assert.Empty(telemetry.EligibleCandidates);
         Assert.Equal(0, telemetry.EligibleCandidateCount);
+        Assert.Null(telemetry.SnapshotId);
         Assert.Null(telemetry.SelectedCandidateId);
     }
 
@@ -63,6 +65,7 @@ public sealed class SelectionTelemetryTests
         var telemetry = Assert.Single(sink.Events);
         Assert.Equal(SelectionTelemetryOutcome.NoTarget, telemetry.Outcome);
         Assert.NotEmpty(telemetry.EligibleCandidates);
+        Assert.NotNull(telemetry.SnapshotId);
     }
 
     [Fact]

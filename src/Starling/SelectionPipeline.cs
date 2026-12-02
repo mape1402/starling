@@ -37,6 +37,7 @@ public sealed class SelectionPipeline<TContext, TCandidate>
         ArgumentNullException.ThrowIfNull(request);
         var startedTimestamp = _telemetrySinks.Count == 0 ? 0 : _timeProvider.GetTimestamp();
         var evaluated = new List<EvaluatedCandidate<TCandidate>>(request.CandidateSet.Candidates.Count);
+        string? snapshotId = null;
 
         try
         {
@@ -65,17 +66,18 @@ public sealed class SelectionPipeline<TContext, TCandidate>
             if (evaluated.Count == 0)
             {
                 var noTarget = SelectionResult<TCandidate>.NoTarget(_strategy.Name, "No eligible candidates were available.");
-                await PublishAsync(request, evaluated, noTarget, SelectionTelemetryOutcome.NoTarget, null, startedTimestamp).ConfigureAwait(false);
+                await PublishAsync(request, evaluated, null, noTarget, SelectionTelemetryOutcome.NoTarget, null, startedTimestamp).ConfigureAwait(false);
                 return noTarget;
             }
 
             evaluated.Sort(static (left, right) => StringComparer.Ordinal.Compare(left.Candidate.Id, right.Candidate.Id));
-            var context = new SelectionContext<TContext, TCandidate>(request, Array.AsReadOnly(evaluated.ToArray()), CreateSnapshotId(evaluated));
+            snapshotId = CreateSnapshotId(evaluated);
+            var context = new SelectionContext<TContext, TCandidate>(request, Array.AsReadOnly(evaluated.ToArray()), snapshotId);
             var result = await _strategy.SelectAsync(context, cancellationToken).ConfigureAwait(false);
             ArgumentNullException.ThrowIfNull(result);
 
             var outcome = result.HasTarget ? SelectionTelemetryOutcome.Selected : SelectionTelemetryOutcome.NoTarget;
-            await PublishAsync(request, evaluated, result, outcome, null, startedTimestamp).ConfigureAwait(false);
+            await PublishAsync(request, evaluated, snapshotId, result, outcome, null, startedTimestamp).ConfigureAwait(false);
             return result;
         }
         catch (Exception exception)
@@ -83,7 +85,7 @@ public sealed class SelectionPipeline<TContext, TCandidate>
             var outcome = exception is OperationCanceledException && cancellationToken.IsCancellationRequested
                 ? SelectionTelemetryOutcome.Cancelled
                 : SelectionTelemetryOutcome.Faulted;
-            await PublishAsync(request, evaluated, null, outcome, exception, startedTimestamp).ConfigureAwait(false);
+            await PublishAsync(request, evaluated, snapshotId, null, outcome, exception, startedTimestamp).ConfigureAwait(false);
             throw;
         }
     }
@@ -106,6 +108,7 @@ public sealed class SelectionPipeline<TContext, TCandidate>
     private async ValueTask PublishAsync(
         SelectionRequest<TContext, TCandidate> request,
         IReadOnlyList<EvaluatedCandidate<TCandidate>> evaluated,
+        string? snapshotId,
         SelectionResult<TCandidate>? result,
         SelectionTelemetryOutcome outcome,
         Exception? exception,
@@ -119,6 +122,7 @@ public sealed class SelectionPipeline<TContext, TCandidate>
         var telemetry = new SelectionTelemetry<TContext, TCandidate>(
             request,
             Array.AsReadOnly(evaluated.ToArray()),
+            snapshotId,
             _strategy.Name,
             outcome,
             result,
