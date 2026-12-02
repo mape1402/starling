@@ -40,6 +40,17 @@ Each profile resolves its collaborators independently:
 
 The client receives only `ILoadBalancer<TProfile, TContext, TCandidate>` and calls `SelectAsync(context)`. A profile marker type lets one host configure unrelated operations without runtime string identifiers or service location in client code. Defaults preserve the candidate base priority, use empty metrics, and use the candidate-set scope as the affinity key; applications opt into richer behavior only when a strategy needs it.
 
+## Telemetry boundary
+
+Selection metrics and selection telemetry are separate concerns:
+
+- `CandidateMetrics` is decision input supplied before the strategy runs.
+- `SelectionTelemetry<TContext, TCandidate>` is a completed-attempt event supplied after the pipeline finishes.
+
+The telemetry event carries the original request, immutable evaluated candidates, strategy name, result or exception, outcome, completion time, and duration. The core accepts `ISelectionTelemetrySink<TContext, TCandidate>`; DI profiles expose the equivalent `IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>` through `AddTelemetrySink<TSink>()`.
+
+There is intentionally no built-in backend adapter. A future package can map the neutral event into traces, logs, meters, counters, histograms, or audit events without changing the core contracts. The pipeline catches sink failures so a telemetry outage cannot modify routing behavior. Adapter authors decide which workload values are safe to expose and which dimensions have acceptable cardinality.
+
 ## Strategy families
 
 - Rotation: Round Robin and Smooth Weighted Round Robin are stateful and require an atomic state store for cross-process fairness.
@@ -74,4 +85,4 @@ Hash, random, priority, and metrics strategies are stateless from Starling's per
 
 Unit tests are granular: one behavior, validation rule, state transition, or algorithm property per test. The core and DI test projects enforce 100% line and branch coverage independently on every target framework.
 
-`Starling.FunctionalTests` is intentionally separate from that gate. It exercises application-shaped workflows end to end: DI module registration, scoped workload services, candidate resolution, eligibility, weighted distribution, affinity, live-health routing, priority failover, optimistic state updates, and a no-eligible-candidate outcome.
+`Starling.FunctionalTests` is intentionally separate from that gate. It exercises application-shaped workflows end to end: DI module registration, scoped workload services, candidate resolution, eligibility, weighted distribution, affinity, live-health routing, priority failover, provider-neutral telemetry emission, optimistic state updates, and a no-eligible-candidate outcome.

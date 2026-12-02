@@ -72,6 +72,20 @@ The client neither finds candidates nor knows which strategy applies. See the ru
 
 Resolvers are profile-scoped. Ten operations can share a host registration while independently choosing their candidate source, evaluation policy, affinity key, strategy, and state scope.
 
+## Telemetry-ready, provider-neutral
+
+`CandidateMetrics` is input to a routing decision. `SelectionTelemetry<TContext, TCandidate>` is the outcome of that decision. It contains the request, evaluated snapshot, stable profile/scope/candidate counts, strategy name, result or exception, outcome (`Selected`, `NoTarget`, `Faulted`, or `Cancelled`), completion time, and duration.
+
+Core consumers can pass `ISelectionTelemetrySink<TContext, TCandidate>` instances to `SelectionPipeline`. DI consumers register one or more sinks on the profile:
+
+```csharp
+builder.AddProfile<AssignTicketToCollaborator, Ticket, Collaborator>()
+    // Candidate, evaluation, and strategy configuration...
+    .AddTelemetrySink<TicketSelectionTelemetrySink>();
+```
+
+The sink contract has no dependency on logging, OpenTelemetry, Prometheus, or any vendor SDK. A future adapter can turn the event into traces, counters, histograms, logs, or audit records without changing the selection engine. Sink exceptions are deliberately isolated so observability cannot change a selection outcome. Adapters own their own PII and metric-cardinality policy; Starling does not emit raw data by itself.
+
 ## Built-in strategies
 
 | Goal | Strategy | Selection input |

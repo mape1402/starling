@@ -8,6 +8,7 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
     private readonly IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate> _priorityResolver;
     private readonly IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate> _metricsResolver;
     private readonly IProfileSelectionKeyResolver<TProfile, TContext, TCandidate> _selectionKeyResolver;
+    private readonly IReadOnlyList<IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>> _telemetrySinks;
     private readonly ISelectionStrategyResolver<TProfile, TContext, TCandidate> _strategyResolver;
     private readonly string _profileId;
 
@@ -18,6 +19,7 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate> priorityResolver,
         IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate> metricsResolver,
         IProfileSelectionKeyResolver<TProfile, TContext, TCandidate> selectionKeyResolver,
+        IEnumerable<IProfileSelectionTelemetrySink<TProfile, TContext, TCandidate>> telemetrySinks,
         ISelectionStrategyResolver<TProfile, TContext, TCandidate> strategyResolver)
     {
         _candidateResolver = candidateResolver ?? throw new ArgumentNullException(nameof(candidateResolver));
@@ -26,6 +28,7 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         _priorityResolver = priorityResolver ?? throw new ArgumentNullException(nameof(priorityResolver));
         _metricsResolver = metricsResolver ?? throw new ArgumentNullException(nameof(metricsResolver));
         _selectionKeyResolver = selectionKeyResolver ?? throw new ArgumentNullException(nameof(selectionKeyResolver));
+        _telemetrySinks = Array.AsReadOnly((telemetrySinks ?? throw new ArgumentNullException(nameof(telemetrySinks))).ToArray());
         _strategyResolver = strategyResolver ?? throw new ArgumentNullException(nameof(strategyResolver));
         _profileId = typeof(TProfile).FullName!;
     }
@@ -45,7 +48,8 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
             _eligibilities.Select(static eligibility => new EligibilityAdapter<TProfile, TContext, TCandidate>(eligibility)),
             new WeightResolverAdapter<TProfile, TContext, TCandidate>(_weightResolver),
             new PriorityResolverAdapter<TProfile, TContext, TCandidate>(_priorityResolver),
-            new MetricsResolverAdapter<TProfile, TContext, TCandidate>(_metricsResolver));
+            new MetricsResolverAdapter<TProfile, TContext, TCandidate>(_metricsResolver),
+            _telemetrySinks.Select(static telemetrySink => new TelemetrySinkAdapter<TProfile, TContext, TCandidate>(telemetrySink)));
 
         return await pipeline.SelectAsync(new SelectionRequest<TContext, TCandidate>(_profileId, context, candidateSet, selectionKey), cancellationToken).ConfigureAwait(false);
     }
@@ -72,5 +76,12 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         : ICandidateMetricsResolver<TAdapterContext, TAdapterCandidate>
     {
         public CandidateMetrics GetMetrics(TAdapterContext context, Candidate<TAdapterCandidate> candidate) => metricsResolver.GetMetrics(context, candidate);
+    }
+
+    private sealed class TelemetrySinkAdapter<TAdapterProfile, TAdapterContext, TAdapterCandidate>(IProfileSelectionTelemetrySink<TAdapterProfile, TAdapterContext, TAdapterCandidate> telemetrySink)
+        : ISelectionTelemetrySink<TAdapterContext, TAdapterCandidate>
+    {
+        public ValueTask TrackAsync(SelectionTelemetry<TAdapterContext, TAdapterCandidate> telemetry, CancellationToken cancellationToken = default) =>
+            telemetrySink.TrackAsync(telemetry, cancellationToken);
     }
 }

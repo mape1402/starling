@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Concurrent;
 using Starling.DependencyInjection;
 using Starling.Strategies;
 
@@ -86,6 +87,24 @@ public sealed class TicketAssignmentWorkflowTests
         Assert.Equal("priority-failover", fallback.Strategy);
     }
 
+    [Fact]
+    public async Task Ticket_assignment_emits_a_provider_neutral_telemetry_event()
+    {
+        var services = new ServiceCollection();
+        services.AddStarling().AddModule<TicketingModule>();
+
+        using var provider = services.BuildServiceProvider();
+        var probe = provider.GetRequiredService<TelemetryProbe>();
+
+        await AssignAsync(provider, new Ticket("T-telemetry", "support", "billing"));
+
+        var telemetry = Assert.Single(probe.Events);
+        Assert.Equal(SelectionTelemetryOutcome.Selected, telemetry.Outcome);
+        Assert.Equal("smooth-weighted-round-robin", telemetry.Strategy);
+        Assert.Equal("maria", telemetry.SelectedCandidateId);
+        Assert.Equal(2, telemetry.EligibleCandidateCount);
+    }
+
     private static async Task<TicketAssignment> AssignAsync(ServiceProvider provider, Ticket ticket)
     {
         using var scope = provider.CreateScope();
@@ -98,11 +117,13 @@ public sealed class TicketAssignmentWorkflowTests
         public void Configure(IStarlingBuilder builder)
         {
             builder.Services.AddSingleton<CollaboratorDirectory>();
+            builder.Services.AddSingleton<TelemetryProbe>();
             builder.Services.AddScoped<TicketAssignmentWorkflow>();
 
             builder.AddProfile<AssignTicketToCollaborator, Ticket, Collaborator>()
                 .UseCandidateResolver<CollaboratorCandidateResolver<AssignTicketToCollaborator>>()
                 .AddEligibilityResolver<CollaboratorEligibilityResolver<AssignTicketToCollaborator>>()
+                .AddTelemetrySink<TicketTelemetrySink>()
                 .UseStrategy<SmoothWeightedRoundRobinStrategy<Ticket, Collaborator>>();
 
             builder.AddProfile<RouteStickyTicket, Ticket, Collaborator>()
@@ -196,5 +217,19 @@ public sealed class TicketAssignmentWorkflowTests
             "diego" => new CandidateMetrics(activeAssignments: 1, load: 0.5, latencyMilliseconds: 20, errorRate: 0),
             _ => CandidateMetrics.Empty
         };
+    }
+
+    private sealed class TelemetryProbe
+    {
+        public ConcurrentQueue<SelectionTelemetry<Ticket, Collaborator>> Events { get; } = [];
+    }
+
+    private sealed class TicketTelemetrySink(TelemetryProbe probe) : IProfileSelectionTelemetrySink<AssignTicketToCollaborator, Ticket, Collaborator>
+    {
+        public ValueTask TrackAsync(SelectionTelemetry<Ticket, Collaborator> telemetry, CancellationToken cancellationToken = default)
+        {
+            probe.Events.Enqueue(telemetry);
+            return ValueTask.CompletedTask;
+        }
     }
 }
