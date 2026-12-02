@@ -14,6 +14,9 @@ public sealed class SelectionContext<TContext, TCandidate>
 
     public IReadOnlyList<EvaluatedCandidate<TCandidate>> Candidates { get; }
 
+    /// <summary>Gets the stable workload key used by affinity-based strategies.</summary>
+    public string SelectionKey => Request.SelectionKey;
+
     /// <summary>Gets the deterministic identifier for the candidate membership snapshot.</summary>
     public string SnapshotId { get; }
 }

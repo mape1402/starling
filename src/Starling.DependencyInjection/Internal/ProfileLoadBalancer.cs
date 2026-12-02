@@ -5,6 +5,9 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
     private readonly ICandidateResolver<TProfile, TContext, TCandidate> _candidateResolver;
     private readonly IReadOnlyList<IProfileCandidateEligibility<TProfile, TContext, TCandidate>> _eligibilities;
     private readonly IProfileCandidateWeightResolver<TProfile, TContext, TCandidate> _weightResolver;
+    private readonly IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate> _priorityResolver;
+    private readonly IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate> _metricsResolver;
+    private readonly IProfileSelectionKeyResolver<TProfile, TContext, TCandidate> _selectionKeyResolver;
     private readonly ISelectionStrategyResolver<TProfile, TContext, TCandidate> _strategyResolver;
     private readonly string _profileId;
 
@@ -12,11 +15,17 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         ICandidateResolver<TProfile, TContext, TCandidate> candidateResolver,
         IEnumerable<IProfileCandidateEligibility<TProfile, TContext, TCandidate>> eligibilities,
         IProfileCandidateWeightResolver<TProfile, TContext, TCandidate> weightResolver,
+        IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate> priorityResolver,
+        IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate> metricsResolver,
+        IProfileSelectionKeyResolver<TProfile, TContext, TCandidate> selectionKeyResolver,
         ISelectionStrategyResolver<TProfile, TContext, TCandidate> strategyResolver)
     {
         _candidateResolver = candidateResolver ?? throw new ArgumentNullException(nameof(candidateResolver));
         _eligibilities = Array.AsReadOnly((eligibilities ?? throw new ArgumentNullException(nameof(eligibilities))).ToArray());
         _weightResolver = weightResolver ?? throw new ArgumentNullException(nameof(weightResolver));
+        _priorityResolver = priorityResolver ?? throw new ArgumentNullException(nameof(priorityResolver));
+        _metricsResolver = metricsResolver ?? throw new ArgumentNullException(nameof(metricsResolver));
+        _selectionKeyResolver = selectionKeyResolver ?? throw new ArgumentNullException(nameof(selectionKeyResolver));
         _strategyResolver = strategyResolver ?? throw new ArgumentNullException(nameof(strategyResolver));
         _profileId = typeof(TProfile).FullName!;
     }
@@ -28,13 +37,17 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
 
         var strategy = _strategyResolver.Resolve(context, candidateSet)
             ?? throw new InvalidOperationException($"The strategy resolver for profile '{_profileId}' returned null.");
+        var selectionKey = _selectionKeyResolver.Resolve(context, candidateSet);
+        ArgumentException.ThrowIfNullOrWhiteSpace(selectionKey);
 
         var pipeline = new SelectionPipeline<TContext, TCandidate>(
             strategy,
             _eligibilities.Select(static eligibility => new EligibilityAdapter<TProfile, TContext, TCandidate>(eligibility)),
-            new WeightResolverAdapter<TProfile, TContext, TCandidate>(_weightResolver));
+            new WeightResolverAdapter<TProfile, TContext, TCandidate>(_weightResolver),
+            new PriorityResolverAdapter<TProfile, TContext, TCandidate>(_priorityResolver),
+            new MetricsResolverAdapter<TProfile, TContext, TCandidate>(_metricsResolver));
 
-        return await pipeline.SelectAsync(new SelectionRequest<TContext, TCandidate>(_profileId, context, candidateSet), cancellationToken).ConfigureAwait(false);
+        return await pipeline.SelectAsync(new SelectionRequest<TContext, TCandidate>(_profileId, context, candidateSet, selectionKey), cancellationToken).ConfigureAwait(false);
     }
 
     private sealed class EligibilityAdapter<TAdapterProfile, TAdapterContext, TAdapterCandidate>(IProfileCandidateEligibility<TAdapterProfile, TAdapterContext, TAdapterCandidate> eligibility)
@@ -47,5 +60,17 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         : ICandidateWeightResolver<TAdapterContext, TAdapterCandidate>
     {
         public int GetWeight(TAdapterContext context, Candidate<TAdapterCandidate> candidate) => weightResolver.GetWeight(context, candidate);
+    }
+
+    private sealed class PriorityResolverAdapter<TAdapterProfile, TAdapterContext, TAdapterCandidate>(IProfileCandidatePriorityResolver<TAdapterProfile, TAdapterContext, TAdapterCandidate> priorityResolver)
+        : ICandidatePriorityResolver<TAdapterContext, TAdapterCandidate>
+    {
+        public int GetPriority(TAdapterContext context, Candidate<TAdapterCandidate> candidate) => priorityResolver.GetPriority(context, candidate);
+    }
+
+    private sealed class MetricsResolverAdapter<TAdapterProfile, TAdapterContext, TAdapterCandidate>(IProfileCandidateMetricsResolver<TAdapterProfile, TAdapterContext, TAdapterCandidate> metricsResolver)
+        : ICandidateMetricsResolver<TAdapterContext, TAdapterCandidate>
+    {
+        public CandidateMetrics GetMetrics(TAdapterContext context, Candidate<TAdapterCandidate> candidate) => metricsResolver.GetMetrics(context, candidate);
     }
 }

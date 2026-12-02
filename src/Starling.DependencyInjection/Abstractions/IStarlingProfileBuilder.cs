@@ -14,6 +14,15 @@ public interface IStarlingProfileBuilder<TProfile, TContext, TCandidate>
     IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseWeightResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TResolver : class, IProfileCandidateWeightResolver<TProfile, TContext, TCandidate>;
 
+    IStarlingProfileBuilder<TProfile, TContext, TCandidate> UsePriorityResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TResolver : class, IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate>;
+
+    IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseMetricsResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TResolver : class, IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate>;
+
+    IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseSelectionKeyResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
+        where TResolver : class, IProfileSelectionKeyResolver<TProfile, TContext, TCandidate>;
+
     IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseStrategy<TStrategy>(ServiceLifetime lifetime = ServiceLifetime.Singleton)
         where TStrategy : class, ISelectionStrategy<TContext, TCandidate>;
 

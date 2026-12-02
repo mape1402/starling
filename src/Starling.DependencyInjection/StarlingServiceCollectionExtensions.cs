@@ -14,6 +14,11 @@ public static class StarlingServiceCollectionExtensions
             services.AddSingleton<ISelectionStateStore, InMemorySelectionStateStore>();
         }
 
+        if (!services.Any(descriptor => descriptor.ServiceType == typeof(IRandomSource)))
+        {
+            services.AddSingleton<IRandomSource, SystemRandomSource>();
+        }
+
         return new StarlingBuilder(services);
     }
 

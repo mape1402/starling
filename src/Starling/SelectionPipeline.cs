@@ -9,15 +9,21 @@ public sealed class SelectionPipeline<TContext, TCandidate>
     private readonly ISelectionStrategy<TContext, TCandidate> _strategy;
     private readonly IReadOnlyList<ICandidateEligibility<TContext, TCandidate>> _eligibilities;
     private readonly ICandidateWeightResolver<TContext, TCandidate> _weightResolver;
+    private readonly ICandidatePriorityResolver<TContext, TCandidate> _priorityResolver;
+    private readonly ICandidateMetricsResolver<TContext, TCandidate> _metricsResolver;
 
     public SelectionPipeline(
         ISelectionStrategy<TContext, TCandidate> strategy,
         IEnumerable<ICandidateEligibility<TContext, TCandidate>>? eligibilities = null,
-        ICandidateWeightResolver<TContext, TCandidate>? weightResolver = null)
+        ICandidateWeightResolver<TContext, TCandidate>? weightResolver = null,
+        ICandidatePriorityResolver<TContext, TCandidate>? priorityResolver = null,
+        ICandidateMetricsResolver<TContext, TCandidate>? metricsResolver = null)
     {
         _strategy = strategy ?? throw new ArgumentNullException(nameof(strategy));
         _eligibilities = Array.AsReadOnly((eligibilities ?? Array.Empty<ICandidateEligibility<TContext, TCandidate>>()).ToArray());
         _weightResolver = weightResolver ?? new BaseCandidateWeightResolver<TContext, TCandidate>();
+        _priorityResolver = priorityResolver ?? new BaseCandidatePriorityResolver<TContext, TCandidate>();
+        _metricsResolver = metricsResolver ?? new EmptyCandidateMetricsResolver<TContext, TCandidate>();
     }
 
     public ValueTask<SelectionResult<TCandidate>> SelectAsync(SelectionRequest<TContext, TCandidate> request, CancellationToken cancellationToken = default)
@@ -41,7 +47,10 @@ public sealed class SelectionPipeline<TContext, TCandidate>
             }
 
             var effectiveWeight = _weightResolver.GetWeight(request.Context, candidate);
-            evaluated.Add(new EvaluatedCandidate<TCandidate>(candidate, effectiveWeight));
+            var effectivePriority = _priorityResolver.GetPriority(request.Context, candidate);
+            var metrics = _metricsResolver.GetMetrics(request.Context, candidate);
+            ArgumentNullException.ThrowIfNull(metrics);
+            evaluated.Add(new EvaluatedCandidate<TCandidate>(candidate, effectiveWeight, effectivePriority, metrics));
         }
 
         if (evaluated.Count == 0)
@@ -73,5 +82,15 @@ public sealed class SelectionPipeline<TContext, TCandidate>
     private sealed class BaseCandidateWeightResolver<TRequest, TTarget> : ICandidateWeightResolver<TRequest, TTarget>
     {
         public int GetWeight(TRequest context, Candidate<TTarget> candidate) => candidate.BaseWeight;
+    }
+
+    private sealed class BaseCandidatePriorityResolver<TRequest, TTarget> : ICandidatePriorityResolver<TRequest, TTarget>
+    {
+        public int GetPriority(TRequest context, Candidate<TTarget> candidate) => candidate.BasePriority;
+    }
+
+    private sealed class EmptyCandidateMetricsResolver<TRequest, TTarget> : ICandidateMetricsResolver<TRequest, TTarget>
+    {
+        public CandidateMetrics GetMetrics(TRequest context, Candidate<TTarget> candidate) => CandidateMetrics.Empty;
     }
 }

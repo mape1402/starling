@@ -37,6 +37,30 @@ public sealed class StarlingBuilderTests
     }
 
     [Fact]
+    public void Add_starling_preserves_an_explicit_random_source_registration()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IRandomSource, FixedRandomSource>();
+
+        services.AddStarling();
+
+        Assert.Single(services, descriptor => descriptor.ServiceType == typeof(IRandomSource));
+        using var provider = services.BuildServiceProvider();
+        Assert.IsType<FixedRandomSource>(provider.GetRequiredService<IRandomSource>());
+    }
+
+    [Fact]
+    public void Add_starling_registers_the_default_random_source()
+    {
+        var services = new ServiceCollection();
+
+        services.AddStarling();
+
+        using var provider = services.BuildServiceProvider();
+        Assert.IsType<SystemRandomSource>(provider.GetRequiredService<IRandomSource>());
+    }
+
+    [Fact]
     public void Module_configuration_is_applied_once_to_the_builder()
     {
         var services = new ServiceCollection();
@@ -70,4 +94,11 @@ public sealed class StarlingBuilderTests
     }
 
     private sealed class SecondaryStateStore : CustomStateStore;
+
+    private sealed class FixedRandomSource : IRandomSource
+    {
+        public int NextInt32(int maxExclusive) => 0;
+
+        public long NextInt64(long maxExclusive) => 0;
+    }
 }

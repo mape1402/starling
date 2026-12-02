@@ -2,9 +2,9 @@
 
 ![Starling logo](assets/icon-full.png)
 
-Starling is an extensible, infrastructure-agnostic .NET selection engine. It chooses a target for any workload without assuming HTTP, queues, persistence, hosting, or a particular meaning of load.
+Starling is an extensible, infrastructure-agnostic .NET selection engine. It chooses a target for any workload without assuming HTTP, queues, persistence, hosting, or a particular meaning of load. A ticket-assignment workflow, in-process work dispatcher, multi-tenant router, and database-shard selector all use the same model.
 
-The application owns candidate discovery, work execution, and persistence. Starling owns only candidate evaluation and selection.
+The application owns candidate discovery, metric collection, work execution, and persistence. Starling owns only candidate evaluation and selection.
 
 ## Packages
 
@@ -14,7 +14,7 @@ dotnet add package Starling.DependencyInjection
 ```
 
 - `Starling` contains the dependency-free selection pipeline, state contract, and built-in strategies.
-- `Starling.DependencyInjection` resolves a configured profile, its candidates, eligibility, weights, and strategy through `Microsoft.Extensions.DependencyInjection`.
+- `Starling.DependencyInjection` resolves configured profiles, their candidates, evaluation policies, keys, and strategies through `Microsoft.Extensions.DependencyInjection`.
 
 Both packages target `net8.0`, `net9.0`, and `net10.0`.
 
@@ -34,7 +34,9 @@ builder.AddProfile<AssignTicketToCollaborator, Ticket, Collaborator>()
     .UseCandidateResolver<CollaboratorCandidateResolver>()
     .AddEligibilityResolver<CollaboratorEligibilityResolver>()
     .UseWeightResolver<CollaboratorWeightResolver>()
-    .UseStrategy<SmoothWeightedRoundRobinStrategy<Ticket, Collaborator>>();
+    .UseMetricsResolver<CollaboratorMetricsResolver>()
+    .UseSelectionKeyResolver<CustomerSelectionKeyResolver>()
+    .UseStrategy<AdaptiveLeastLoadStrategy<Ticket, Collaborator>>();
 ```
 
 Client code receives a typed balancer and passes only its workload:
@@ -55,14 +57,40 @@ public sealed class TicketAssignmentService(
 }
 ```
 
-See the runnable [`Starling.Samples.Tickets`](samples/Starling.Samples.Tickets) sample and [architecture guide](docs/architecture.md).
+The client neither finds candidates nor knows which strategy applies. See the runnable [`Starling.Samples.Tickets`](samples/Starling.Samples.Tickets) sample and [architecture guide](docs/architecture.md).
+
+## Evaluation model
+
+`Candidate<T>` carries the application-owned target, stable identifier, `BaseWeight`, and `BasePriority` (lower wins). For every selection, Starling builds an immutable evaluated snapshot:
+
+- `ICandidateResolver` supplies the operation's candidate set and state scope.
+- Every eligibility resolver may reject a candidate.
+- Weight and priority resolvers derive effective capacity and failover order.
+- A metrics resolver supplies `CandidateMetrics` (`ActiveAssignments`, `Load`, latency, and error rate) for load-aware algorithms.
+- A selection-key resolver supplies the workload affinity key for hash-based algorithms.
+- A strategy resolver may choose an algorithm dynamically from the workload and candidate set.
+
+Resolvers are profile-scoped. Ten operations can share a host registration while independently choosing their candidate source, evaluation policy, affinity key, strategy, and state scope.
 
 ## Built-in strategies
 
-- `RoundRobinStrategy<TContext, TCandidate>` rotates candidates in stable identifier order.
-- `SmoothWeightedRoundRobinStrategy<TContext, TCandidate>` distributes work smoothly using effective candidate weights.
+| Goal | Strategy | Selection input |
+| --- | --- | --- |
+| Fair rotation | `RoundRobinStrategy<TContext, TCandidate>` | candidate membership |
+| Smooth capacity distribution | `SmoothWeightedRoundRobinStrategy<TContext, TCandidate>` | effective weight |
+| Uniform sampling | `RandomStrategy<TContext, TCandidate>` | random source |
+| Probabilistic capacity distribution | `WeightedRandomStrategy<TContext, TCandidate>` | effective weight, random source |
+| Primary / standby failover | `PriorityFailoverStrategy<TContext, TCandidate>` | effective priority |
+| Key affinity with minimal disruption | `RendezvousHashStrategy<TContext, TCandidate>` | selection key, effective weight |
+| Ring-based key affinity | `ConsistentHashStrategy<TContext, TCandidate>` | selection key, effective weight |
+| Fewest concurrent assignments | `LeastActiveStrategy<TContext, TCandidate>` | active assignments |
+| Lowest capacity-normalized load | `LeastLoadStrategy<TContext, TCandidate>` | load, active assignments, weight |
+| Fast load-aware sampling | `PowerOfTwoChoicesStrategy<TContext, TCandidate>` | load, active assignments, weight, random source |
+| Composite live-health routing | `AdaptiveLeastLoadStrategy<TContext, TCandidate>` | load, active assignments, latency, error rate, weight |
 
-Both strategies use a profile-and-scope state key. The built-in `InMemorySelectionStateStore` is thread-safe but process-local. Hosts that need fairness across processes can implement `ISelectionStateStore` with atomic compare-and-set semantics and register it through `UseStateStore<TStateStore>()`.
+`RoundRobinStrategy` and `SmoothWeightedRoundRobinStrategy` are stateful and use a profile-and-scope state key. The built-in `InMemorySelectionStateStore` is thread-safe but process-local. Hosts that need fairness across processes implement `ISelectionStateStore` with atomic compare-and-set semantics and register it through `UseStateStore<TStateStore>()`.
+
+Stochastic strategies depend on `IRandomSource`, which is registered automatically and can be replaced for deterministic tests or host-specific randomness.
 
 ## Boundaries
 
@@ -70,7 +98,7 @@ Starling deliberately does not execute work, persist assignments, poll health ch
 
 ## Quality gates
 
-The core and DI packages each maintain 100% line and branch coverage on `net8.0`, `net9.0`, and `net10.0`. Tests are intentionally small and behavior-focused; the separate functional suite validates concurrent ticket assignment through a complete DI profile.
+The core and DI packages each maintain 100% line and branch coverage on `net8.0`, `net9.0`, and `net10.0`. Tests are intentionally small and behavior-focused; the separate functional suite validates capacity distribution, affinity, live-health routing, priority failover, and controlled no-selection outcomes through complete DI profiles.
 
 ## License
 
