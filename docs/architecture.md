@@ -6,7 +6,7 @@ Starling is a selection engine, not a reverse proxy, scheduler, service-discover
 
 ## Core model
 
-The dependency-free `Starling` package provides:
+The dependency-free `Starling.Balancer` package provides:
 
 1. `Candidate<TCandidate>` with a stable identifier, application value, base weight, and base priority.
 2. `CandidateSet<TCandidate>` with a logical `Scope` for independent state partitions.

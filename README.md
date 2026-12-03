@@ -1,8 +1,8 @@
 # Starling
 
 [![Build](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml)
-[![Package](https://img.shields.io/nuget/v/Starling.svg)](https://www.nuget.org/packages/Starling)
-[![Downloads](https://img.shields.io/nuget/dt/Starling.svg)](https://www.nuget.org/packages/Starling)
+[![Package](https://img.shields.io/nuget/v/Starling.Balancer.svg)](https://www.nuget.org/packages/Starling.Balancer)
+[![Downloads](https://img.shields.io/nuget/dt/Starling.Balancer.svg)](https://www.nuget.org/packages/Starling.Balancer)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![License](https://img.shields.io/github/license/mape1402/starling.svg)
 
@@ -15,7 +15,7 @@ The application owns candidate discovery, metric collection, work execution, and
 ## Packages
 
 ```bash
-dotnet add package Starling
+dotnet add package Starling.Balancer
 dotnet add package Starling.DependencyInjection
 dotnet add package Starling.Redis
 dotnet add package Starling.PangoLease
@@ -26,7 +26,7 @@ dotnet add package Starling.Retries.PangoLease
 dotnet add package Starling.Retries.CrowCast
 ```
 
-- `Starling` contains the dependency-free selection pipeline, state contract, and built-in strategies.
+- `Starling.Balancer` contains the dependency-free selection pipeline, state contract, and built-in strategies.
 - `Starling.DependencyInjection` resolves configured profiles, their candidates, evaluation policies, keys, and strategies through `Microsoft.Extensions.DependencyInjection`.
 - `Starling.Redis`, `Starling.PangoLease`, and `Starling.CrowCast` are optional adapters for hosts that configure those infrastructure libraries independently.
 - `Starling.Retries` adds opt-in, profile-scoped durable retry orchestration; its Redis, PangoLease, and CrowCast adapters follow the same ownership rule.
