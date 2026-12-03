@@ -4,15 +4,25 @@ All notable changes to Starling packages will be documented in this file.
 
 ## [Unreleased]
 
+No changes yet.
+
+## [v1.0.0] - 2026-12-03
+
 ### Added
 
-- Added generic candidate evaluation with capacity, priority, metrics, and affinity-key resolvers.
+- Added the infrastructure-agnostic Starling selection engine with typed candidates, scopes, weights, priorities, metrics, affinity keys, and extensible evaluation resolvers.
 - Added Round Robin, Smooth Weighted Round Robin, Random, Weighted Random, Priority Failover, Rendezvous Hash, Consistent Hash, Least Active, Least Load, Power of Two Choices, and Adaptive Least Load strategies.
-- Added DI defaults and extension points for random sources, priority, metrics, and selection keys.
-- Added granular 100% line-and-branch coverage gates for all supported frameworks, plus end-to-end ticket-assignment workflows for distribution, affinity, health routing, failover, and no-selection outcomes.
-- Expanded the runnable ticket sample with capacity, sticky-affinity, health-aware, and priority-failover profiles.
-- Added provider-neutral selection telemetry sinks with success, no-target, faulted, and cancelled outcomes, duration, evaluated snapshots, and profile-scoped DI registration.
-- Added the eligible-membership snapshot identifier to selection telemetry so adapters can recognize dynamic candidate changes.
-- Added a .NET 10 Zoorce Web UI dashboard sample that projects provider-neutral telemetry into live balance map, traffic, candidates, events, and alerts views over Server-Sent Events.
-- Added optional Redis, PangoLease, and CrowCast adapters for horizontally scaled Starling deployments without coupling Core to infrastructure configuration.
-- Added Redis-backed integration coverage for distributed state and PangoLease capacity, CrowCast host delivery coverage, and functional execution of both samples.
+- Added DI-first profile registration with reusable modules, profile-scoped resolvers, strategy selection, telemetry sinks, and custom state stores.
+- Added provider-neutral selection telemetry with selected, no-target, faulted, and cancelled outcomes, immutable evaluated snapshots, and dynamic-membership snapshot identifiers.
+- Added the Redis, PangoLease, and CrowCast adapters for cross-process state, candidate-capacity reservations, fencing tokens, and advisory cache invalidation.
+- Added the opt-in `Starling.Retries` extension with profile-scoped handlers, durable idempotent dispatch, retry policies, dead-letter transitions, execution telemetry, and dynamic candidate recovery.
+- Added Redis, PangoLease, and CrowCast retry adapters for atomic cross-instance claims, execution-scoped capacity reservations, and peer wake notifications.
+- Added runnable Tickets, Retries, and Dashboard samples, including a live balance-map projection for host-side observability.
+- Added integration and functional coverage for Redis coordination, PangoLease capacity, CrowCast delivery, dynamic retries, and complete sample workflows.
+- Added release packaging for `net8.0`, `net9.0`, and `net10.0`, including README, hero artwork, NuGet icon, symbol packages, and 100% line-and-branch coverage gates.
+
+### Fixed
+
+- Prevented stale in-memory retry claims from completing or rescheduling a newer owner after lease expiry.
+- Coalesced concurrent retry wake signals without overflowing the bounded semaphore.
+- Prevented successful retry commits after a PangoLease reservation has been revoked.

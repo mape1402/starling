@@ -91,6 +91,14 @@ The current claim adapter protects capacity. Stateful strategies may advance the
 
 CrowCast does not decide capacity, state, ownership, or retry order. Its eventual-delivery semantics mean that PangoLease and the state-store backend remain authoritative during a partition or a missed message.
 
+## Durable retry orchestration
+
+`Starling.Retries` is an opt-in execution extension layered on top of a normal profile. The application registers an `IStarlingRetryHandler` and an `IRetryPolicy`, then enqueues context with a stable idempotency key through `IStarlingRetryDispatcher`. A worker persists the state transition, selects a candidate, optionally holds a PangoLease reservation for the handler lifetime, and completes, reschedules, or dead-letters the work.
+
+The in-memory store is useful for local processes and tests. `Starling.Retries.Redis` uses atomic Lua transitions for idempotent scheduling, claims, lease expiry recovery, completion, rescheduling, and dead-lettering across replicas. `Starling.Retries.CrowCast` is advisory only: it wakes peer workers after scheduling but never carries payloads or becomes the source of truth. `Starling.Retries.PangoLease` protects the selected execution capacity and exposes the fencing token to the handler.
+
+Retry telemetry is provider-neutral and sink failures cannot change durable retry behavior. Dynamic candidate rosters therefore remain application-owned: a no-target selection is persisted and the policy decides when to try again after the roster changes.
+
 Hash, random, priority, and metrics strategies are stateless from Starling's perspective. Their operational state belongs in application resolvers, not in the strategy itself.
 
 ## Extension guidance
@@ -99,7 +107,7 @@ Hash, random, priority, and metrics strategies are stateless from Starling's per
 - Put candidate retrieval in `ICandidateResolver`; batch data access there to avoid per-candidate I/O.
 - Keep eligibility and evaluation resolvers pure and fast; cache or collect external observations outside a strategy.
 - Use `ISelectionStrategyResolver` when the strategy depends on context; use `UseStrategy<TStrategy>()` when it is fixed.
-- Keep execution, assignment persistence, retries, and health polling outside Starling.
+- Keep the business operation, assignment persistence, and health polling in application code; use `Starling.Retries` when durable retry coordination is needed.
 
 ## Verification strategy
 
@@ -107,4 +115,4 @@ Unit tests are granular: one behavior, validation rule, state transition, or alg
 
 `Starling.FunctionalTests` is intentionally separate from that gate. It exercises application-shaped workflows end to end: DI module registration, scoped workload services, candidate resolution, eligibility, weighted distribution, affinity, live-health routing, priority failover, provider-neutral telemetry emission, optimistic state updates, and a no-eligible-candidate outcome.
 
-`Starling.IntegrationTests` is also separate from coverage. It validates real Redis compare-and-set state, distributed PangoLease capacity claims across independent service providers, and Starling invalidation delivery through a started CrowCast host. `Starling.Samples.FunctionalTests` executes the Tickets executable and starts the Dashboard sample through its HTTP host.
+`Starling.IntegrationTests` is also separate from coverage. It validates real Redis compare-and-set state, atomic retry claims, distributed PangoLease capacity claims across independent service providers, and Starling plus retry notification delivery through a started CrowCast host. `Starling.Samples.FunctionalTests` executes the Tickets and Retries executables and starts the Dashboard sample through its HTTP host.

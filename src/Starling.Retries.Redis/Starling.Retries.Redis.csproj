@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Starling.Retries\Starling.Retries.csproj" />
+    <PackageReference Include="StackExchange.Redis" Version="3.5.0" />
+  </ItemGroup>
+  <PropertyGroup>
+    <PackageId>Starling.Retries.Redis</PackageId>
+    <Description>Redis-backed durable retry storage for Starling.</Description>
+    <PackageTags>load-balancing;retries;redis;durable;dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

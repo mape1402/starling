@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Starling.Retries\Starling.Retries.csproj" />
+    <ProjectReference Include="..\Starling.PangoLease\Starling.PangoLease.csproj" />
+    <PackageReference Include="PangoLease" Version="1.0.4" />
+  </ItemGroup>
+  <PropertyGroup>
+    <PackageId>Starling.Retries.PangoLease</PackageId>
+    <Description>PangoLease-backed capacity reservations for Starling retry execution.</Description>
+    <PackageTags>load-balancing;retries;pangolease;distributed;capacity;dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

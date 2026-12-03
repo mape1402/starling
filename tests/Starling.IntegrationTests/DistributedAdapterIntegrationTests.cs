@@ -12,6 +12,7 @@ using Starling.CrowCast;
 using Starling.DependencyInjection;
 using Starling.PangoLease;
 using Starling.Redis;
+using Starling.Retries;
 using Starling.Strategies;
 
 namespace Starling.IntegrationTests;
@@ -75,6 +76,52 @@ public sealed class DistributedAdapterIntegrationTests
     }
 
     [Fact]
+    public async Task Redis_retry_store_allows_only_one_instance_to_claim_durable_work()
+    {
+        using var connection = await ConnectRedisAsync();
+        var first = new RedisRetryStore<RetryProfile, RetryContext>(connection, new RetryContextSerializer());
+        var second = new RedisRetryStore<RetryProfile, RetryContext>(connection, new RetryContextSerializer());
+        var work = new RetryWorkItem<RetryContext>(Guid.NewGuid(), $"integration:retry:{Guid.NewGuid():N}", new RetryContext("T-300"), 0, DateTimeOffset.UtcNow, null);
+
+        var scheduled = await first.ScheduleAsync(work);
+        Assert.True(scheduled.IsNew);
+
+        var claims = await Task.WhenAll(
+            first.TryClaimDueAsync("instance-a", DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5)).AsTask(),
+            second.TryClaimDueAsync("instance-b", DateTimeOffset.UtcNow, TimeSpan.FromSeconds(5)).AsTask());
+        var claim = Assert.Single(claims, static item => item is not null)!;
+        Assert.Equal(work.Id, claim.Work.Id);
+
+        // Complete through the store that actually won the atomic claim. The
+        // winner is intentionally nondeterministic across independent instances.
+        var owner = claims[0] is not null ? first : second;
+        await owner.CompleteAsync(claim);
+        var duplicate = await second.ScheduleAsync(work);
+        Assert.False(duplicate.IsNew);
+        Assert.Equal(work.Id, duplicate.RetryId);
+    }
+
+    [Fact]
+    public async Task Pango_lease_retry_selector_holds_capacity_until_the_retry_execution_scope_releases_it()
+    {
+        using var connection = await ConnectRedisAsync();
+        var resource = $"starling:integration:retry-capacity:{Guid.NewGuid():N}";
+        await using var firstProvider = CreateRetryPangoProvider(connection, resource);
+        await using var secondProvider = CreateRetryPangoProvider(connection, resource);
+        using var firstScope = firstProvider.CreateScope();
+        using var secondScope = secondProvider.CreateScope();
+        var first = firstScope.ServiceProvider.GetRequiredService<IRetryCandidateSelector<ReservationProfile, ReservationContext, string>>();
+        var second = secondScope.ServiceProvider.GetRequiredService<IRetryCandidateSelector<ReservationProfile, ReservationContext, string>>();
+
+        await using var reserved = await first.SelectAsync(new ReservationContext(resource));
+        await using var unavailable = await second.SelectAsync(new ReservationContext(resource));
+
+        Assert.True(reserved.HasTarget);
+        Assert.NotNull(reserved.FencingToken);
+        Assert.False(unavailable.HasTarget);
+    }
+
+    [Fact]
     public async Task Crow_cast_delivers_a_starling_invalidation_through_a_running_host()
     {
         var serializer = new SystemTextJsonCrowCastMessageSerializer();
@@ -87,9 +134,12 @@ public sealed class DistributedAdapterIntegrationTests
         services.AddSingleton<ICrowCastBackend, LoopbackCrowCastBackend>();
         var crowCast = services.AddCrowCast(options => options.ClusterName = "starling-integration");
         crowCast.AddStarlingMessages();
+        crowCast.AddStarlingRetryMessages();
         services.AddSingleton<InvalidationProbe>();
         services.AddSingleton<IStarlingCandidateSetInvalidationHandler>(provider => provider.GetRequiredService<InvalidationProbe>());
-        services.AddStarling().UseCrowCast();
+        services.AddStarling()
+            .UseCrowCast()
+            .WithRetries(retries => retries.UseCrowCast());
 
         await using var provider = services.BuildServiceProvider();
         using (var scope = provider.CreateScope())
@@ -112,6 +162,12 @@ public sealed class DistributedAdapterIntegrationTests
             Assert.Equal(1, diagnostics.MessagesPublished);
             Assert.Equal(1, diagnostics.MessagesReceived);
             Assert.Equal(invalidation, await probe.Next.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+
+            var wakeSignal = provider.GetRequiredService<IStarlingRetryWakeSignal>();
+            var wake = wakeSignal.WaitAsync(TimeSpan.FromSeconds(5)).AsTask();
+            await provider.GetRequiredService<IStarlingRetryNotificationPublisher>()
+                .PublishScheduledAsync("integration.profile", Guid.NewGuid(), DateTimeOffset.UtcNow);
+            await wake;
         }
         finally
         {
@@ -146,6 +202,21 @@ public sealed class DistributedAdapterIntegrationTests
         return services.BuildServiceProvider();
     }
 
+    private static ServiceProvider CreateRetryPangoProvider(IConnectionMultiplexer connection, string resource)
+    {
+        var services = new ServiceCollection();
+        services.AddPangoLeaseRedis(connection, keyPrefix: resource);
+        services.AddStarling()
+            .UsePangoLease()
+            .WithRetries(retries => retries.UsePangoLease())
+            .AddProfile<ReservationProfile, ReservationContext, string>()
+            .UseCandidateResolver<ReservationCandidateResolver>()
+            .UsePangoLeaseReservationResolver<ReservationProfile, ReservationContext, string, ReservationResolver>()
+            .UseStrategy<RoundRobinStrategy<ReservationContext, string>>();
+
+        return services.BuildServiceProvider();
+    }
+
     private static RedisKey CreateRedisStateKey(SelectionStateKey key) =>
         "starling:selection-state:v1:" +
         Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(key.ProfileId)) + ":" +
@@ -153,6 +224,17 @@ public sealed class DistributedAdapterIntegrationTests
         Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(key.Scope));
 
     private sealed record CursorState(int Cursor);
+
+    private sealed class RetryProfile;
+
+    private sealed record RetryContext(string TicketId);
+
+    private sealed class RetryContextSerializer : IRetryPayloadSerializer<RetryProfile, RetryContext>
+    {
+        public string Serialize(RetryContext context) => context.TicketId;
+
+        public RetryContext Deserialize(string payload) => new(payload);
+    }
 
     private sealed class ReservationProfile;
 

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Starling.Retries\Starling.Retries.csproj" />
+    <PackageReference Include="CrowCast" Version="1.1.0" />
+  </ItemGroup>
+  <PropertyGroup>
+    <PackageId>Starling.Retries.CrowCast</PackageId>
+    <Description>CrowCast wake notifications for distributed Starling retry workers.</Description>
+    <PackageTags>load-balancing;retries;crowcast;distributed;dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

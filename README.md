@@ -1,6 +1,12 @@
 # Starling
 
-![Starling logo](assets/icon-full.png)
+[![Build](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml)
+[![Package](https://img.shields.io/nuget/v/Starling.svg)](https://www.nuget.org/packages/Starling)
+[![Downloads](https://img.shields.io/nuget/dt/Starling.svg)](https://www.nuget.org/packages/Starling)
+![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
+![License](https://img.shields.io/github/license/mape1402/starling.svg)
+
+![Starling workload routing engine](assets/readme-hero.png)
 
 Starling is an extensible, infrastructure-agnostic .NET selection engine. It chooses a target for any workload without assuming HTTP, queues, persistence, hosting, or a particular meaning of load. A ticket-assignment workflow, in-process work dispatcher, multi-tenant router, and database-shard selector all use the same model.
 
@@ -14,13 +20,51 @@ dotnet add package Starling.DependencyInjection
 dotnet add package Starling.Redis
 dotnet add package Starling.PangoLease
 dotnet add package Starling.CrowCast
+dotnet add package Starling.Retries
+dotnet add package Starling.Retries.Redis
+dotnet add package Starling.Retries.PangoLease
+dotnet add package Starling.Retries.CrowCast
 ```
 
 - `Starling` contains the dependency-free selection pipeline, state contract, and built-in strategies.
 - `Starling.DependencyInjection` resolves configured profiles, their candidates, evaluation policies, keys, and strategies through `Microsoft.Extensions.DependencyInjection`.
 - `Starling.Redis`, `Starling.PangoLease`, and `Starling.CrowCast` are optional adapters for hosts that configure those infrastructure libraries independently.
+- `Starling.Retries` adds opt-in, profile-scoped durable retry orchestration; its Redis, PangoLease, and CrowCast adapters follow the same ownership rule.
 
-Both packages target `net8.0`, `net9.0`, and `net10.0`.
+All Starling packages target `net8.0`, `net9.0`, and `net10.0`.
+
+## Getting started
+
+Install the core DI package and configure one strongly typed profile. Starling keeps candidate discovery and strategy selection in the module while client code only submits its workload:
+
+```bash
+dotnet add package Starling.DependencyInjection
+```
+
+```csharp
+services.AddStarling()
+    .AddProfile<AssignTicket, Ticket, Collaborator>()
+    .UseCandidateResolver<CollaboratorResolver>()
+    .UseStrategy<AdaptiveLeastLoadStrategy<Ticket, Collaborator>>();
+
+public sealed class TicketAssignmentService(
+    ILoadBalancer<AssignTicket, Ticket, Collaborator> balancer)
+{
+    public async Task<SelectionResult<Collaborator>> AssignAsync(
+        Ticket ticket,
+        CancellationToken cancellationToken)
+    {
+        var selection = await balancer.SelectAsync(ticket, cancellationToken);
+
+        if (!selection.HasTarget)
+            throw new InvalidOperationException(selection.Reason);
+
+        return selection;
+    }
+}
+```
+
+For a complete runnable workflow with weighted candidates, dynamic rosters, health metrics, affinity, and priority failover, see [`Starling.Samples.Tickets`](samples/Starling.Samples.Tickets).
 
 ## DI-first usage
 
@@ -130,6 +174,7 @@ using PangoLease.Redis;
 using StackExchange.Redis;
 using Starling.CrowCast;
 using Starling.DependencyInjection;
+using Starling.Retries;
 
 services.AddSingleton<IConnectionMultiplexer>(
     _ => ConnectionMultiplexer.Connect(configuration.GetConnectionString("Redis")!));
@@ -145,6 +190,7 @@ var crowCast = services.AddCrowCast(options =>
 // Configure CrowCast transport and discovery here.
 crowCast.AddPangoLeaseLifecycleMessages();
 crowCast.AddStarlingMessages();
+crowCast.AddStarlingRetryMessages();
 
 // Optional: PangoLease's own CrowCast lifecycle adapter remains configured by PangoLease.
 services.AddPangoLeaseCrowCast<RedisPangoLeaseProvider>();
@@ -153,12 +199,16 @@ services.AddStarling()
     .UseRedis()
     .UsePangoLease()
     .UseCrowCast()
+    .WithRetries(retries => retries
+        .UseRedis()
+        .UsePangoLease()
+        .UseCrowCast())
     .AddModule<TicketingModule>();
 ```
 
 - `Starling.Redis` contributes a Redis compare-and-set `ISelectionStateStore` for global Round Robin and Smooth Weighted Round Robin state. It requires an existing `IConnectionMultiplexer`.
 - `Starling.PangoLease` contributes `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It requires an existing `IPangoLeaseProvider`, claims a candidate slot, and returns an `IAsyncDisposable` lease that must remain alive for the protected work.
-- `Starling.CrowCast` contributes advisory candidate-set invalidations. Register its wire contracts through `crowCast.AddStarlingMessages()` and compose the publisher through `.UseCrowCast()`.
+- `Starling.CrowCast` contributes advisory candidate-set invalidations. Register its wire contracts through `crowCast.AddStarlingMessages()`; when retries use CrowCast, also call `crowCast.AddStarlingRetryMessages()`. Compose the corresponding publishers through `.UseCrowCast()`.
 
 PangoLease is the authority for candidate capacity and fencing tokens. CrowCast is intentionally advisory: a delayed, duplicated, or lost gossip message never grants or revokes a claim.
 
@@ -178,6 +228,31 @@ await assignment.Lease!.RenewAsync(cancellationToken);
 await ticketRepository.AssignAsync(ticket.Id, assignment.Target!.Id, assignment.FencingToken!.Value, cancellationToken);
 ```
 
+## Durable retries
+
+Retries are an explicit extension rather than an implicit loop inside `ILoadBalancer`. A selection that produces no target is therefore visible and can be persisted, retried, or dead-lettered according to the profile's application policy. The worker never owns the actual operation: the application provides the handler and supplies a stable idempotency key when it queues work.
+
+```csharp
+services.AddStarling()
+    .WithRetries(retries => retries
+        .UseRedis()
+        .UsePangoLease()
+        .UseCrowCast()
+        .ConfigureWorker(options => options.ClaimLeaseDuration = TimeSpan.FromMinutes(2)))
+    .AddProfile<AssignTicket, Ticket, Collaborator>()
+    .UseCandidateResolver<CollaboratorResolver>()
+    .UseStrategy<AdaptiveLeastLoadStrategy<Ticket, Collaborator>>()
+    .EnableRetries(retries => retries
+        .UseHandler<AssignTicketRetryHandler>()
+        .UsePolicy<TicketRetryPolicy>());
+
+await dispatcher.EnqueueAsync(ticket, $"ticket:{ticket.Id}", cancellationToken);
+```
+
+`IStarlingRetryStore` owns durable state transitions (`Pending → Claimed → Succeeded`, `Rescheduled`, or `DeadLettered`) and idempotency. `Starling.Retries.Redis` makes those transitions atomic across instances. `Starling.Retries.PangoLease` reserves a candidate capacity slot for the whole handler execution and exposes its fencing token through `RetryExecutionContext`; it is not a queue lock. `Starling.Retries.CrowCast` only announces new work to wake peer workers — Redis remains the authority, so gossip loss or duplication cannot duplicate execution.
+
+The runnable [`Starling.Samples.Retries`](samples/Starling.Samples.Retries) demonstrates a controlled no-target result being rescheduled and assigned once a dynamic candidate becomes available.
+
 Stochastic strategies depend on `IRandomSource`, which is registered automatically and can be replaced for deterministic tests or host-specific randomness.
 
 ## Boundaries
@@ -188,7 +263,7 @@ Starling deliberately does not execute work, persist assignments, poll health ch
 
 Every Starling package maintains 100% line and branch coverage on `net8.0`, `net9.0`, and `net10.0`. Tests are intentionally small and behavior-focused; the separate functional suite validates capacity distribution, affinity, live-health routing, priority failover, and controlled no-selection outcomes through complete DI profiles.
 
-`Starling.IntegrationTests` uses a real Redis instance for state compare-and-set and PangoLease capacity claims across independent DI containers, plus a running CrowCast host with a loopback transport. Set `STARLING_REDIS_CONNECTION` before running it locally; CI supplies Redis as a service. `Starling.Samples.FunctionalTests` executes the Tickets console sample and starts the Dashboard host, validating its page and live map API.
+`Starling.IntegrationTests` uses a real Redis instance for state compare-and-set, atomic retry claims, and PangoLease capacity claims across independent DI containers, plus a running CrowCast host with a loopback transport. Set `STARLING_REDIS_CONNECTION` before running it locally; CI supplies Redis as a service. `Starling.Samples.FunctionalTests` executes the Tickets and Retries console samples and starts the Dashboard host, validating its page and live map API.
 
 ## License
 
