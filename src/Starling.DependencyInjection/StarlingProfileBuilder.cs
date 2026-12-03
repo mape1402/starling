@@ -13,6 +13,8 @@ public sealed class StarlingProfileBuilder<TProfile, TContext, TCandidate> : ISt
         _services = services;
     }
 
+    public IServiceCollection Services => _services;
+
     public IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseCandidateResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TResolver : class, ICandidateResolver<TProfile, TContext, TCandidate>
     {

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Starling.DependencyInjection\Starling.DependencyInjection.csproj" />
+    <PackageReference Include="PangoLease" Version="1.0.4" />
+  </ItemGroup>
+  <PropertyGroup>
+    <PackageId>Starling.PangoLease</PackageId>
+    <Description>Distributed candidate-capacity reservations for Starling through PangoLease.</Description>
+    <PackageTags>load-balancing;pangolease;distributed;capacity;dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

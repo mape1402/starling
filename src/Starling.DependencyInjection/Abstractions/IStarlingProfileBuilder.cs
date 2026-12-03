@@ -5,6 +5,8 @@ namespace Starling.DependencyInjection;
 /// <summary>Configures one strongly typed balancing operation.</summary>
 public interface IStarlingProfileBuilder<TProfile, TContext, TCandidate>
 {
+    IServiceCollection Services { get; }
+
     IStarlingProfileBuilder<TProfile, TContext, TCandidate> UseCandidateResolver<TResolver>(ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TResolver : class, ICandidateResolver<TProfile, TContext, TCandidate>;
 

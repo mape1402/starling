@@ -1,6 +1,7 @@
 namespace Starling.DependencyInjection.Internal;
 
-internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoadBalancer<TProfile, TContext, TCandidate>
+internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate>
+    : ILoadBalancer<TProfile, TContext, TCandidate>, IProfileSelectionExecutor<TProfile, TContext, TCandidate>
 {
     private readonly ICandidateResolver<TProfile, TContext, TCandidate> _candidateResolver;
     private readonly IReadOnlyList<IProfileCandidateEligibility<TProfile, TContext, TCandidate>> _eligibilities;
@@ -35,6 +36,15 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
 
     public async ValueTask<SelectionResult<TCandidate>> SelectAsync(TContext context, CancellationToken cancellationToken = default)
     {
+        var selection = await SelectWithExclusionsAsync(context, excludedCandidateIds: null, cancellationToken).ConfigureAwait(false);
+        return selection.Result;
+    }
+
+    public async ValueTask<ProfileSelection<TCandidate>> SelectWithExclusionsAsync(
+        TContext context,
+        IReadOnlySet<string>? excludedCandidateIds = null,
+        CancellationToken cancellationToken = default)
+    {
         var candidateSet = await _candidateResolver.ResolveAsync(context, cancellationToken).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(candidateSet);
 
@@ -43,21 +53,37 @@ internal sealed class ProfileLoadBalancer<TProfile, TContext, TCandidate> : ILoa
         var selectionKey = _selectionKeyResolver.Resolve(context, candidateSet);
         ArgumentException.ThrowIfNullOrWhiteSpace(selectionKey);
 
+        var eligibilityAdapters = _eligibilities
+            .Select(static eligibility => (ICandidateEligibility<TContext, TCandidate>)new EligibilityAdapter<TProfile, TContext, TCandidate>(eligibility))
+            .ToList();
+
+        if (excludedCandidateIds is { Count: > 0 })
+        {
+            eligibilityAdapters.Add(new ExcludedCandidateEligibility<TContext, TCandidate>(excludedCandidateIds));
+        }
+
         var pipeline = new SelectionPipeline<TContext, TCandidate>(
             strategy,
-            _eligibilities.Select(static eligibility => new EligibilityAdapter<TProfile, TContext, TCandidate>(eligibility)),
+            eligibilityAdapters,
             new WeightResolverAdapter<TProfile, TContext, TCandidate>(_weightResolver),
             new PriorityResolverAdapter<TProfile, TContext, TCandidate>(_priorityResolver),
             new MetricsResolverAdapter<TProfile, TContext, TCandidate>(_metricsResolver),
             _telemetrySinks.Select(static telemetrySink => new TelemetrySinkAdapter<TProfile, TContext, TCandidate>(telemetrySink)));
 
-        return await pipeline.SelectAsync(new SelectionRequest<TContext, TCandidate>(_profileId, context, candidateSet, selectionKey), cancellationToken).ConfigureAwait(false);
+        var result = await pipeline.SelectAsync(new SelectionRequest<TContext, TCandidate>(_profileId, context, candidateSet, selectionKey), cancellationToken).ConfigureAwait(false);
+        return new ProfileSelection<TCandidate>(result, candidateSet.Scope);
     }
 
     private sealed class EligibilityAdapter<TAdapterProfile, TAdapterContext, TAdapterCandidate>(IProfileCandidateEligibility<TAdapterProfile, TAdapterContext, TAdapterCandidate> eligibility)
         : ICandidateEligibility<TAdapterContext, TAdapterCandidate>
     {
         public bool IsEligible(TAdapterContext context, Candidate<TAdapterCandidate> candidate) => eligibility.IsEligible(context, candidate);
+    }
+
+    private sealed class ExcludedCandidateEligibility<TAdapterContext, TAdapterCandidate>(IReadOnlySet<string> excludedCandidateIds)
+        : ICandidateEligibility<TAdapterContext, TAdapterCandidate>
+    {
+        public bool IsEligible(TAdapterContext context, Candidate<TAdapterCandidate> candidate) => !excludedCandidateIds.Contains(candidate.Id);
     }
 
     private sealed class WeightResolverAdapter<TAdapterProfile, TAdapterContext, TAdapterCandidate>(IProfileCandidateWeightResolver<TAdapterProfile, TAdapterContext, TAdapterCandidate> weightResolver)

@@ -11,10 +11,14 @@ The application owns candidate discovery, metric collection, work execution, and
 ```bash
 dotnet add package Starling
 dotnet add package Starling.DependencyInjection
+dotnet add package Starling.Redis
+dotnet add package Starling.PangoLease
+dotnet add package Starling.CrowCast
 ```
 
 - `Starling` contains the dependency-free selection pipeline, state contract, and built-in strategies.
 - `Starling.DependencyInjection` resolves configured profiles, their candidates, evaluation policies, keys, and strategies through `Microsoft.Extensions.DependencyInjection`.
+- `Starling.Redis`, `Starling.PangoLease`, and `Starling.CrowCast` are optional adapters for hosts that configure those infrastructure libraries independently.
 
 Both packages target `net8.0`, `net9.0`, and `net10.0`.
 
@@ -114,6 +118,66 @@ The sink contract has no dependency on logging, OpenTelemetry, Prometheus, or an
 
 `RoundRobinStrategy` and `SmoothWeightedRoundRobinStrategy` are stateful and use a profile-and-scope state key. The built-in `InMemorySelectionStateStore` is thread-safe but process-local. Hosts that need fairness across processes implement `ISelectionStateStore` with atomic compare-and-set semantics and register it through `UseStateStore<TStateStore>()`.
 
+## Horizontal scaling adapters
+
+Distributed infrastructure is configured by the library that owns it. Starling only composes its adapters through the `Use...()` methods; it never creates Redis connections, PangoLease providers, or CrowCast transports itself.
+
+```csharp
+using CrowCast.DependencyInjection;
+using PangoLease.CrowCast;
+using PangoLease.DependencyInjection;
+using PangoLease.Redis;
+using StackExchange.Redis;
+using Starling.CrowCast;
+using Starling.DependencyInjection;
+
+services.AddSingleton<IConnectionMultiplexer>(
+    _ => ConnectionMultiplexer.Connect(configuration.GetConnectionString("Redis")!));
+
+services.AddPangoLeaseRedis(
+    provider => provider.GetRequiredService<IConnectionMultiplexer>());
+
+var crowCast = services.AddCrowCast(options =>
+{
+    options.ClusterName = "ticketing";
+});
+
+// Configure CrowCast transport and discovery here.
+crowCast.AddPangoLeaseLifecycleMessages();
+crowCast.AddStarlingMessages();
+
+// Optional: PangoLease's own CrowCast lifecycle adapter remains configured by PangoLease.
+services.AddPangoLeaseCrowCast<RedisPangoLeaseProvider>();
+
+services.AddStarling()
+    .UseRedis()
+    .UsePangoLease()
+    .UseCrowCast()
+    .AddModule<TicketingModule>();
+```
+
+- `Starling.Redis` contributes a Redis compare-and-set `ISelectionStateStore` for global Round Robin and Smooth Weighted Round Robin state. It requires an existing `IConnectionMultiplexer`.
+- `Starling.PangoLease` contributes `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It requires an existing `IPangoLeaseProvider`, claims a candidate slot, and returns an `IAsyncDisposable` lease that must remain alive for the protected work.
+- `Starling.CrowCast` contributes advisory candidate-set invalidations. Register its wire contracts through `crowCast.AddStarlingMessages()` and compose the publisher through `.UseCrowCast()`.
+
+PangoLease is the authority for candidate capacity and fencing tokens. CrowCast is intentionally advisory: a delayed, duplicated, or lost gossip message never grants or revokes a claim.
+
+The application that changes a dynamic candidate source publishes `StarlingCandidateSetInvalidated`; its peers register `IStarlingCandidateSetInvalidationHandler` in their normal DI container to clear or refresh their own resolver caches. Starling intentionally does not impose a cache implementation.
+
+Use the PangoLease-aware contract only when the workload needs a distributed capacity claim:
+
+```csharp
+await using var assignment = await leaseBalancer.ReserveAsync(ticket, cancellationToken);
+
+if (!assignment.HasTarget)
+{
+    return;
+}
+
+await assignment.Lease!.RenewAsync(cancellationToken);
+await ticketRepository.AssignAsync(ticket.Id, assignment.Target!.Id, assignment.FencingToken!.Value, cancellationToken);
+```
+
 Stochastic strategies depend on `IRandomSource`, which is registered automatically and can be replaced for deterministic tests or host-specific randomness.
 
 ## Boundaries
@@ -122,7 +186,9 @@ Starling deliberately does not execute work, persist assignments, poll health ch
 
 ## Quality gates
 
-The core and DI packages each maintain 100% line and branch coverage on `net8.0`, `net9.0`, and `net10.0`. Tests are intentionally small and behavior-focused; the separate functional suite validates capacity distribution, affinity, live-health routing, priority failover, and controlled no-selection outcomes through complete DI profiles.
+Every Starling package maintains 100% line and branch coverage on `net8.0`, `net9.0`, and `net10.0`. Tests are intentionally small and behavior-focused; the separate functional suite validates capacity distribution, affinity, live-health routing, priority failover, and controlled no-selection outcomes through complete DI profiles.
+
+`Starling.IntegrationTests` uses a real Redis instance for state compare-and-set and PangoLease capacity claims across independent DI containers, plus a running CrowCast host with a loopback transport. Set `STARLING_REDIS_CONNECTION` before running it locally; CI supplies Redis as a service. `Starling.Samples.FunctionalTests` executes the Tickets console sample and starts the Dashboard host, validating its page and live map API.
 
 ## License
 

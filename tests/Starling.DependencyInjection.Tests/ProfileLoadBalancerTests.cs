@@ -82,6 +82,27 @@ public sealed class ProfileLoadBalancerTests
         Assert.Equal("smooth-weighted-round-robin", priority.Strategy);
     }
 
+    [Fact]
+    public async Task Profile_selection_executor_excludes_previously_rejected_candidates()
+    {
+        var services = new ServiceCollection();
+        services.AddStarling()
+            .AddProfile<AssignTicketToEscalation, Ticket, Collaborator>()
+            .UseCandidateResolver<EscalationCandidateResolver>()
+            .UseStrategy<RoundRobinStrategy<Ticket, Collaborator>>();
+
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var executor = scope.ServiceProvider.GetRequiredService<IProfileSelectionExecutor<AssignTicketToEscalation, Ticket, Collaborator>>();
+
+        var selection = await executor.SelectWithExclusionsAsync(
+            new Ticket("support", false),
+            new HashSet<string>(StringComparer.Ordinal) { "on-call" });
+
+        Assert.False(selection.Result.HasTarget);
+        Assert.Equal("escalation:support", selection.Scope);
+    }
+
     private sealed class AssignTicketToCollaborator;
 
     private sealed class AssignTicketToEscalation;

@@ -23,7 +23,9 @@ public sealed class StarlingBuilder : IStarlingBuilder
 
     public IStarlingProfileBuilder<TProfile, TContext, TCandidate> AddProfile<TProfile, TContext, TCandidate>()
     {
-        Services.AddScoped<ILoadBalancer<TProfile, TContext, TCandidate>, ProfileLoadBalancer<TProfile, TContext, TCandidate>>();
+        Services.AddScoped<ProfileLoadBalancer<TProfile, TContext, TCandidate>>();
+        Services.AddScoped<ILoadBalancer<TProfile, TContext, TCandidate>>(static provider => provider.GetRequiredService<ProfileLoadBalancer<TProfile, TContext, TCandidate>>());
+        Services.AddScoped<IProfileSelectionExecutor<TProfile, TContext, TCandidate>>(static provider => provider.GetRequiredService<ProfileLoadBalancer<TProfile, TContext, TCandidate>>());
         Services.AddScoped<IProfileCandidateWeightResolver<TProfile, TContext, TCandidate>, BaseCandidateWeightResolver<TProfile, TContext, TCandidate>>();
         Services.AddScoped<IProfileCandidatePriorityResolver<TProfile, TContext, TCandidate>, BaseCandidatePriorityResolver<TProfile, TContext, TCandidate>>();
         Services.AddScoped<IProfileCandidateMetricsResolver<TProfile, TContext, TCandidate>, EmptyCandidateMetricsResolver<TProfile, TContext, TCandidate>>();

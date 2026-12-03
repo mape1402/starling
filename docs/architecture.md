@@ -73,6 +73,24 @@ The default in-memory store is thread-safe inside one process. It intentionally 
 
 For a shared pool used by multiple processes, register an `ISelectionStateStore` implementation backed by infrastructure that supports atomic compare-and-set updates. A simple read followed by a write is not sufficient because concurrent processes can select the same state transition.
 
+`Starling.Redis` is the first distributed implementation. It uses Redis Lua compare-and-set operations for the same version semantics as the in-memory store. Redis connection configuration remains owned by StackExchange.Redis registration; `.UseRedis()` only installs Starling's state-store adapter.
+
+## Distributed capacity claims
+
+Selection-state fairness and candidate capacity are separate concerns. A distributed cursor prevents independent replicas from advancing the same round-robin transition, but it cannot stop several replicas from simultaneously observing a low-load candidate.
+
+`Starling.PangoLease` adds `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It selects a candidate, attempts a PangoLease slot claim, excludes candidates whose capacity is exhausted, and returns the held lease with the selection. The caller owns that lease for the protected work and must release it through `await using` or explicitly. A custom `IPangoLeaseCandidateReservationResolver` defines the resource and capacity; Starling never treats a routing weight as a concurrency limit.
+
+The extension requires a preconfigured `IPangoLeaseProvider`. It does not configure PangoLease or choose a provider. Fencing tokens must reach the system that persists or executes the assignment so a stale lease holder can be rejected.
+
+The current claim adapter protects capacity. Stateful strategies may advance their local proposal before a rejected candidate is excluded, so rejected capacity attempts are visible as skipped rotation turns rather than completed work assignments. A future proposal/commit strategy protocol can make cursor advancement transactional with the claim without changing the existing selection contract.
+
+## CrowCast advisory invalidation
+
+`Starling.CrowCast` publishes and consumes compact candidate-set invalidation messages. It is useful for refreshing local resolver caches after topology or capacity configuration changes. Its message contracts are registered through `CrowCastBuilder.AddStarlingMessages()`, while `.UseCrowCast()` only registers Starling adapters against an existing `ICrowCast`.
+
+CrowCast does not decide capacity, state, ownership, or retry order. Its eventual-delivery semantics mean that PangoLease and the state-store backend remain authoritative during a partition or a missed message.
+
 Hash, random, priority, and metrics strategies are stateless from Starling's perspective. Their operational state belongs in application resolvers, not in the strategy itself.
 
 ## Extension guidance
@@ -85,6 +103,8 @@ Hash, random, priority, and metrics strategies are stateless from Starling's per
 
 ## Verification strategy
 
-Unit tests are granular: one behavior, validation rule, state transition, or algorithm property per test. The core and DI test projects enforce 100% line and branch coverage independently on every target framework.
+Unit tests are granular: one behavior, validation rule, state transition, or algorithm property per test. Every Starling package enforces 100% line and branch coverage independently on every target framework.
 
 `Starling.FunctionalTests` is intentionally separate from that gate. It exercises application-shaped workflows end to end: DI module registration, scoped workload services, candidate resolution, eligibility, weighted distribution, affinity, live-health routing, priority failover, provider-neutral telemetry emission, optimistic state updates, and a no-eligible-candidate outcome.
+
+`Starling.IntegrationTests` is also separate from coverage. It validates real Redis compare-and-set state, distributed PangoLease capacity claims across independent service providers, and Starling invalidation delivery through a started CrowCast host. `Starling.Samples.FunctionalTests` executes the Tickets executable and starts the Dashboard sample through its HTTP host.
