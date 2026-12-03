@@ -75,3 +75,5 @@ app.MapGet("/api/balance-map/stream", async (HttpResponse response, BalanceMapSt
 });
 
 app.Run();
+
+public partial class Program;
