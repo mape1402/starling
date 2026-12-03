@@ -14,6 +14,8 @@ using Starling.PangoLease;
 using Starling.Redis;
 using Starling.Retries;
 using Starling.Strategies;
+using System.Reflection;
+using System.Runtime.Versioning;
 
 namespace Starling.IntegrationTests;
 
@@ -185,7 +187,20 @@ public sealed class DistributedAdapterIntegrationTests
                 "For local execution, use a disposable Redis container and set the variable before running this project.");
         }
 
-        return await ConnectionMultiplexer.ConnectAsync(configuration);
+        // The solution runs this test project for all target frameworks concurrently;
+        // isolate each framework in its own Redis logical database.
+        var targetFramework = typeof(DistributedAdapterIntegrationTests).Assembly
+            .GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
+        var options = ConfigurationOptions.Parse(configuration);
+        options.DefaultDatabase = targetFramework switch
+        {
+            ".NETCoreApp,Version=v8.0" => 8,
+            ".NETCoreApp,Version=v9.0" => 9,
+            ".NETCoreApp,Version=v10.0" => 10,
+            _ => throw new InvalidOperationException($"Unsupported integration-test target framework '{targetFramework}'.")
+        };
+
+        return await ConnectionMultiplexer.ConnectAsync(options);
     }
 
     private static ServiceProvider CreatePangoProvider(IConnectionMultiplexer connection, string resource)
