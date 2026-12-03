@@ -120,7 +120,7 @@ jobs:
               --no-build \
               --configuration "$CONFIGURATION" \
               /p:CollectCoverage=true \
-              "/p:CoverletOutput=$COVERAGE_OUTPUT/$name/" \
+              "/p:CoverletOutput=$GITHUB_WORKSPACE/$COVERAGE_OUTPUT/$name/" \
               /p:CoverletOutputFormat=cobertura \
               "/p:Include=$module_filter" \
               /p:Threshold=100 \
