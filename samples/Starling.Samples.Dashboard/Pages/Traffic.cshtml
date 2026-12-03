@@ -1,0 +1,95 @@
+@page "/traffic"
+@using Zoorce.Web.UI.Charts
+@{
+    ViewData["Title"] = "Traffic";
+    var initialTraffic = new[]
+    {
+        new ZoorceChartSeries("Selections", [new ZoorceChartPoint("Waiting", 0, Timestamp: DateTimeOffset.UtcNow)])
+    };
+}
+
+<section class="starling-view" data-starling-view="traffic">
+    <header class="starling-view-toolbar">
+        <div class="starling-view-heading">
+            <div>
+                <h1>Traffic</h1>
+                <p>Live decision rate and candidate distribution for the selected profile.</p>
+            </div>
+        </div>
+        <div class="starling-view-actions">
+            <span class="z-status z-status-neutral starling-view-status" data-dashboard-connection>Connecting</span>
+            <span class="z-badge z-badge-primary" data-dashboard-revision>revision —</span>
+        </div>
+    </header>
+
+    <div class="starling-metric-grid" aria-label="Traffic metrics">
+        <div class="starling-metric"><span>Selections</span><strong id="traffic-total">—</strong></div>
+        <div class="starling-metric"><span>Rate / minute</span><strong id="traffic-rate">—</strong></div>
+        <div class="starling-metric"><span>No target</span><strong id="traffic-no-target">—</strong></div>
+        <div class="starling-metric"><span>Faulted</span><strong id="traffic-faulted">—</strong></div>
+    </div>
+
+    <div class="starling-dashboard-grid">
+        <article class="z-card">
+            <div class="z-card-header">
+                <div>
+                    <h2 class="z-card-title">Decision rate</h2>
+                    <p class="z-card-caption" id="traffic-window">Rolling three-minute window, grouped in five-second intervals.</p>
+                </div>
+                <div class="starling-panel-tools">
+                    <div class="starling-profile-combobox" id="traffic-profile-picker">
+                        <button class="starling-profile-trigger" id="traffic-profile-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">All profiles</button>
+                        <div class="starling-profile-menu" id="traffic-profile-menu" hidden>
+                            <input id="traffic-profile-search" type="search" autocomplete="off" placeholder="Search profiles…" aria-label="Search traffic profiles" />
+                            <div class="starling-profile-results" id="traffic-profile-results" role="listbox" aria-label="Traffic profiles"></div>
+                        </div>
+                    </div>
+                    <div class="starling-time-ranges" aria-label="Traffic time range">
+                        <button type="button" data-traffic-range="30">30s</button>
+                        <button type="button" data-traffic-range="60">1m</button>
+                        <button type="button" data-traffic-range="180">3m</button>
+                    </div>
+                </div>
+            </div>
+            @await Component.InvokeAsync("ZoorceChart", new ZoorceChartOptions
+            {
+                Id = "traffic-chart",
+                Title = "Decision rate",
+                Summary = "Live balancing selections over the selected time range.",
+                Kind = ZoorceChartKind.Area,
+                Size = ZoorceChartSize.Wide,
+                Curve = ZoorceChartCurve.Monotone,
+                MinimumValue = 0,
+                ValueSuffix = " selections",
+                Appearance = new ZoorceChartAppearanceOptions
+                {
+                    Surface = ZoorceChartSurface.Bare,
+                    ShowSurfaceBackground = false,
+                    ShowSurfaceBorder = false,
+                    ShowPlotBackground = false,
+                    ShowPlotBorder = false,
+                    CssClass = "starling-traffic-chart"
+                },
+                Header = new ZoorceChartHeaderOptions { Visible = false },
+                Legend = new ZoorceChartLegendOptions { Visible = false },
+                Axes = new ZoorceChartAxesOptions { ValueTickCount = 4, CategoryLabelInterval = 0 },
+                Plot = new ZoorceChartPlotOptions { ShowLineMarkers = false, ShowDataLabels = false },
+                Series = initialTraffic
+            })
+        </article>
+
+        <article class="z-card">
+            <div class="z-card-header">
+                <div>
+                    <h2 class="z-card-title">Distribution</h2>
+                    <p class="z-card-caption">Selections accumulated by the latest candidate scope.</p>
+                </div>
+            </div>
+            <div class="starling-breakdown" id="traffic-distribution" aria-live="polite"></div>
+        </article>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/dashboard-views.js" asp-append-version="true"></script>
+}

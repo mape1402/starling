@@ -1,0 +1,56 @@
+@page "/alerts"
+@{
+    ViewData["Title"] = "Alerts";
+}
+
+<section class="starling-view" data-starling-view="alerts">
+    <header class="starling-view-toolbar">
+        <div class="starling-view-heading">
+            <div>
+                <h1>Alerts</h1>
+                <p>Live safeguards derived from outcomes, membership state and evaluated metrics.</p>
+            </div>
+        </div>
+        <div class="starling-view-actions">
+            <span class="z-status z-status-neutral starling-view-status" data-dashboard-connection>Connecting</span>
+            <span class="z-badge z-badge-primary" data-dashboard-revision>revision —</span>
+        </div>
+    </header>
+
+    <div class="starling-metric-grid" aria-label="Alert metrics">
+        <div class="starling-metric"><span>Open</span><strong id="alerts-open">—</strong></div>
+        <div class="starling-metric"><span>Critical</span><strong id="alerts-critical">—</strong></div>
+        <div class="starling-metric"><span>Warning</span><strong id="alerts-warning">—</strong></div>
+        <div class="starling-metric"><span>Profiles affected</span><strong id="alerts-profiles">—</strong></div>
+    </div>
+
+    <div class="starling-dashboard-grid">
+        <article class="z-card">
+            <div class="z-card-header">
+                <div>
+                    <h2 class="z-card-title">Active safeguards</h2>
+                    <p class="z-card-caption">Rule output only; production hosts can replace this with their own alert provider.</p>
+                </div>
+            </div>
+            <div class="starling-alerts" id="alerts-list" aria-live="polite"></div>
+        </article>
+
+        <article class="z-card">
+            <div class="z-card-header">
+                <div>
+                    <h2 class="z-card-title">Rules in use</h2>
+                    <p class="z-card-caption">Thresholds are deliberately visible in the sample.</p>
+                </div>
+            </div>
+            <div class="starling-alerts">
+                <div class="starling-alert"><i></i><div><strong>No target outcome</strong><span>Any profile with one or more no-target decisions.</span></div><small>critical</small></div>
+                <div class="starling-alert is-warning"><i></i><div><strong>Stale candidate</strong><span>Candidate left the latest dynamic resolver snapshot.</span></div><small>warning</small></div>
+                <div class="starling-alert is-warning"><i></i><div><strong>High evaluated load</strong><span>Load at or above 8.5, or error rate at or above 1%.</span></div><small>warning</small></div>
+            </div>
+        </article>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/dashboard-views.js" asp-append-version="true"></script>
+}
