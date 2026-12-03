@@ -61,13 +61,13 @@ The client neither finds candidates nor knows which strategy applies. See the ru
 
 ## Live balance map sample
 
-`Starling.Samples.Dashboard` is a .NET 10 Razor Pages sample that uses the Zoorce Web UI shell to render a live balance map. It is deliberately a host-side integration, not part of either Starling package:
+`Starling.Samples.Dashboard` is a .NET 10 Razor Pages sample that uses the Zoorce Web UI shell to render a live balance map plus traffic, candidates, events, and alerts views. It is deliberately a host-side integration, not part of either Starling package:
 
 ```bash
 dotnet run --project samples/Starling.Samples.Dashboard
 ```
 
-The sample turns `SelectionTelemetry` into a bounded browser projection over Server-Sent Events. It identifies each node by `profile + scope + candidateId`, never serializes workload contexts or selection keys, and represents dynamic membership as `eligible`, `filtered`, or temporarily `stale`. Its adapter is intentionally small: a production host can replace the in-memory projection and SSE transport with a secured API, SignalR, OpenTelemetry, or its own event pipeline without coupling the engine to a UI provider.
+The sample turns `SelectionTelemetry` into a bounded browser projection over Server-Sent Events. It identifies each node by `profile + scope + candidateId`, never serializes workload contexts or selection keys, and represents dynamic membership as `eligible`, `filtered`, or temporarily `stale`. The host-side projection keeps a short traffic window and recent decision events for its operational views. Its adapter is intentionally small: a production host can replace the in-memory projection and SSE transport with a secured API, SignalR, OpenTelemetry, or its own event pipeline without coupling the engine to a UI provider.
 
 ## Evaluation model
 

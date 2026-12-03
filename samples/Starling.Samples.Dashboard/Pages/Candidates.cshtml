@@ -1,0 +1,50 @@
+@page "/candidates"
+@{
+    ViewData["Title"] = "Candidates";
+}
+
+<section class="starling-view" data-starling-view="candidates">
+    <header class="starling-view-toolbar">
+        <div class="starling-view-heading">
+            <div>
+                <h1>Candidates</h1>
+                <p>Search every current candidate without expanding the balance map.</p>
+            </div>
+        </div>
+        <div class="starling-view-actions">
+            <span class="z-status z-status-neutral starling-view-status" data-dashboard-connection>Connecting</span>
+            <span class="z-badge z-badge-primary" data-dashboard-revision>revision —</span>
+        </div>
+    </header>
+
+    <div class="starling-metric-grid" aria-label="Candidate metrics">
+        <div class="starling-metric"><span>Visible</span><strong id="candidates-visible">—</strong></div>
+        <div class="starling-metric"><span>Eligible</span><strong id="candidates-eligible">—</strong></div>
+        <div class="starling-metric"><span>Filtered</span><strong id="candidates-filtered">—</strong></div>
+        <div class="starling-metric"><span>Stale</span><strong id="candidates-stale">—</strong></div>
+    </div>
+
+    <article class="z-card starling-dashboard-grid is-table">
+        <div class="z-card-header">
+            <div>
+                <h2 class="z-card-title">Candidate directory</h2>
+                <p class="z-card-caption" id="candidates-summary">Waiting for live telemetry…</p>
+            </div>
+        </div>
+        <div class="starling-filters" aria-label="Candidate filters">
+            <div class="starling-filter"><span>Profile</span><div class="starling-profile-combobox" id="candidates-profile-picker"><button class="starling-profile-trigger" id="candidates-profile-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">All profiles</button><div class="starling-profile-menu" id="candidates-profile-menu" hidden><input id="candidates-profile-search" type="search" autocomplete="off" placeholder="Search profiles…" aria-label="Search candidate profiles" /><div class="starling-profile-results" id="candidates-profile-results" role="listbox" aria-label="Candidate profiles"></div></div></div></div>
+            <label class="starling-filter">State<select id="candidates-state" aria-label="Candidate state"><option value="">All states</option><option value="eligible">Eligible</option><option value="filtered">Filtered</option><option value="stale">Stale</option></select></label>
+            <label class="starling-filter">Search<input id="candidates-search" type="search" autocomplete="off" placeholder="Candidate or scope" /></label>
+        </div>
+        <div class="starling-table-shell">
+            <table class="starling-table">
+                <thead><tr><th>Candidate</th><th>Profile / scope</th><th>State</th><th>Load</th><th>Latency</th><th>Picks</th><th></th></tr></thead>
+                <tbody id="candidates-table"></tbody>
+            </table>
+        </div>
+    </article>
+</section>
+
+@section Scripts {
+    <script src="/js/dashboard-views.js" asp-append-version="true"></script>
+}

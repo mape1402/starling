@@ -23,7 +23,7 @@
     let paused = false;
     let pendingSnapshot = null;
     let currentSnapshot = null;
-    let selectedProfileId = null;
+    let selectedProfileId = new URLSearchParams(window.location.search).get("profile");
     let profileQuery = "";
     let pan = { x: 0, y: 0 };
     let dragging = null;
@@ -55,6 +55,10 @@
     };
 
     const renderProfileList = profiles => {
+        if (!profiles.some(profile => profile.profileId === selectedProfileId)) {
+            selectedProfileId = profiles[0]?.profileId ?? null;
+        }
+
         profileCount.textContent = format.format(profiles.length);
         profileList.replaceChildren();
         const query = profileQuery.toLocaleLowerCase();

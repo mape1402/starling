@@ -1,0 +1,45 @@
+@page "/events"
+@{
+    ViewData["Title"] = "Events";
+}
+
+<section class="starling-view" data-starling-view="events">
+    <header class="starling-view-toolbar">
+        <div class="starling-view-heading">
+            <div>
+                <h1>Events</h1>
+                <p>A bounded operational trail of routing outcomes and dynamic membership.</p>
+            </div>
+        </div>
+        <div class="starling-view-actions">
+            <span class="z-status z-status-neutral starling-view-status" data-dashboard-connection>Connecting</span>
+            <span class="z-badge z-badge-primary" data-dashboard-revision>revision —</span>
+        </div>
+    </header>
+
+    <div class="starling-metric-grid" aria-label="Event metrics">
+        <div class="starling-metric"><span>Buffered events</span><strong id="events-total">—</strong></div>
+        <div class="starling-metric"><span>Selected</span><strong id="events-selected">—</strong></div>
+        <div class="starling-metric"><span>No target</span><strong id="events-no-target">—</strong></div>
+        <div class="starling-metric"><span>Faulted</span><strong id="events-faulted">—</strong></div>
+    </div>
+
+    <article class="z-card starling-dashboard-grid is-table">
+        <div class="z-card-header">
+            <div>
+                <h2 class="z-card-title">Decision stream</h2>
+                <p class="z-card-caption">Newest first. The sample retains the latest 120 browser-safe events.</p>
+            </div>
+        </div>
+        <div class="starling-filters" aria-label="Event filters">
+            <div class="starling-filter"><span>Profile</span><div class="starling-profile-combobox" id="events-profile-picker"><button class="starling-profile-trigger" id="events-profile-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">All profiles</button><div class="starling-profile-menu" id="events-profile-menu" hidden><input id="events-profile-search" type="search" autocomplete="off" placeholder="Search profiles…" aria-label="Search event profiles" /><div class="starling-profile-results" id="events-profile-results" role="listbox" aria-label="Event profiles"></div></div></div></div>
+            <label class="starling-filter">Outcome<select id="events-outcome" aria-label="Outcome"><option value="">All outcomes</option><option value="Selected">Selected</option><option value="NoTarget">No target</option><option value="Faulted">Faulted</option><option value="Cancelled">Cancelled</option></select></label>
+            <label class="starling-filter">Search<input id="events-search" type="search" autocomplete="off" placeholder="Candidate, scope or strategy" /></label>
+        </div>
+        <ol class="starling-events" id="events-list" aria-live="polite"></ol>
+    </article>
+</section>
+
+@section Scripts {
+    <script src="/js/dashboard-views.js" asp-append-version="true"></script>
+}
