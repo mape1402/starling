@@ -124,7 +124,7 @@ jobs:
               /p:CoverletOutputFormat=cobertura \
               "/p:Include=$module_filter" \
               /p:Threshold=100 \
-              /p:ThresholdType="line,branch" \
+              /p:ThresholdType=line%2cbranch \
               /p:ThresholdStat=total
           done <<'PROJECTS'
           tests/Starling.Tests/Starling.Tests.csproj|[Starling]*
