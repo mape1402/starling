@@ -7,8 +7,12 @@
     <ProjectReference Include="..\..\src\Starling.CrowCast\Starling.CrowCast.csproj" />
     <ProjectReference Include="..\..\src\Starling.PangoLease\Starling.PangoLease.csproj" />
     <ProjectReference Include="..\..\src\Starling.Redis\Starling.Redis.csproj" />
+    <ProjectReference Include="..\..\src\Starling.Retries\Starling.Retries.csproj" />
+    <ProjectReference Include="..\..\src\Starling.Retries.CrowCast\Starling.Retries.CrowCast.csproj" />
+    <ProjectReference Include="..\..\src\Starling.Retries.PangoLease\Starling.Retries.PangoLease.csproj" />
+    <ProjectReference Include="..\..\src\Starling.Retries.Redis\Starling.Retries.Redis.csproj" />
     <PackageReference Include="CrowCast" Version="1.1.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

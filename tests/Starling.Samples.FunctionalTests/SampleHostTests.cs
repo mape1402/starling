@@ -43,6 +43,38 @@ public sealed class SampleHostTests
     }
 
     [Fact]
+    public async Task Retries_sample_reschedules_a_no_target_outcome_and_executes_once_capacity_returns()
+    {
+        var sampleAssembly = Path.Combine(
+            FindRepositoryRoot(),
+            "samples",
+            "Starling.Samples.Retries",
+            "bin",
+            "Release",
+            "net10.0",
+            "Starling.Samples.Retries.dll");
+        Assert.True(File.Exists(sampleAssembly), $"The retries sample was not built at '{sampleAssembly}'.");
+
+        using var process = Process.Start(new ProcessStartInfo("dotnet", $"\"{sampleAssembly}\"")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        }) ?? throw new InvalidOperationException("Unable to start the retries sample.");
+
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+
+        Assert.Equal(0, process.ExitCode);
+        var text = await output;
+        Assert.True(string.IsNullOrWhiteSpace(await error));
+        Assert.Contains("queued while no collaborator is available", text, StringComparison.Ordinal);
+        Assert.Contains("A collaborator became available.", text, StringComparison.Ordinal);
+        Assert.Contains("T-200 assigned to María", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Dashboard_sample_serves_a_live_map_after_emitting_traffic()
     {
         using var factory = new WebApplicationFactory<global::Program>()

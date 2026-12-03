@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Starling.DependencyInjection\Starling.DependencyInjection.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
+  </ItemGroup>
+  <PropertyGroup>
+    <PackageId>Starling.Retries</PackageId>
+    <Description>Durable, profile-scoped retry orchestration for Starling workloads.</Description>
+    <PackageTags>load-balancing;retries;durable;dispatch;dotnet</PackageTags>
+  </PropertyGroup>
+</Project>

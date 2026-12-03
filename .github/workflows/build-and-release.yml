@@ -132,6 +132,10 @@ jobs:
           tests/Starling.Redis.Tests/Starling.Redis.Tests.csproj|[Starling.Redis]*
           tests/Starling.PangoLease.Tests/Starling.PangoLease.Tests.csproj|[Starling.PangoLease]*
           tests/Starling.CrowCast.Tests/Starling.CrowCast.Tests.csproj|[Starling.CrowCast]*
+          tests/Starling.Retries.Tests/Starling.Retries.Tests.csproj|[Starling.Retries]*
+          tests/Starling.Retries.Redis.Tests/Starling.Retries.Redis.Tests.csproj|[Starling.Retries.Redis]*
+          tests/Starling.Retries.PangoLease.Tests/Starling.Retries.PangoLease.Tests.csproj|[Starling.Retries.PangoLease]*
+          tests/Starling.Retries.CrowCast.Tests/Starling.Retries.CrowCast.Tests.csproj|[Starling.Retries.CrowCast]*
           PROJECTS
 
       - name: Upload coverage reports
