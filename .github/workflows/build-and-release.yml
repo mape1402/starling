@@ -383,5 +383,22 @@ jobs:
           fi
 
           for symbol in "${symbols[@]}"; do
-            dotnet nuget push "$symbol" -k ${{ steps.nuget_login.outputs.NUGET_API_KEY }} -s "$NUGET_SOURCE" --skip-duplicate
+            uploaded=false
+
+            for attempt in $(seq 1 60); do
+              if dotnet nuget push "$symbol" -k ${{ steps.nuget_login.outputs.NUGET_API_KEY }} -s "$NUGET_SOURCE" --skip-duplicate; then
+                uploaded=true
+                break
+              fi
+
+              if (( attempt < 60 )); then
+                echo "Waiting for symbol package $(basename "$symbol") to be accepted (attempt $attempt/60)."
+                sleep 15
+              fi
+            done
+
+            if [[ "$uploaded" != true ]]; then
+              echo "Symbol package $(basename "$symbol") was not accepted after waiting for 15 minutes."
+              exit 1
+            fi
           done
