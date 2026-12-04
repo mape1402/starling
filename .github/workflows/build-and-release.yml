@@ -116,16 +116,19 @@ jobs:
 
           while IFS='|' read -r project module_filter; do
             name="$(basename "$project" .csproj)"
-            dotnet test "$project" \
-              --no-build \
-              --configuration "$CONFIGURATION" \
-              /p:CollectCoverage=true \
-              "/p:CoverletOutput=$GITHUB_WORKSPACE/$COVERAGE_OUTPUT/$name/" \
-              /p:CoverletOutputFormat=cobertura \
-              "/p:Include=$module_filter" \
-              /p:Threshold=100 \
-              /p:ThresholdType=line%2cbranch \
-              /p:ThresholdStat=total
+            for framework in net8.0 net9.0 net10.0; do
+              dotnet test "$project" \
+                --framework "$framework" \
+                --no-build \
+                --configuration "$CONFIGURATION" \
+                /p:CollectCoverage=true \
+                "/p:CoverletOutput=$GITHUB_WORKSPACE/$COVERAGE_OUTPUT/$name/$framework/" \
+                /p:CoverletOutputFormat=cobertura \
+                "/p:Include=$module_filter" \
+                /p:Threshold=100 \
+                /p:ThresholdType=line%2cbranch \
+                /p:ThresholdStat=total
+            done
           done <<'PROJECTS'
           tests/Starling.Tests/Starling.Tests.csproj|[Starling]*
           tests/Starling.DependencyInjection.Tests/Starling.DependencyInjection.Tests.csproj|[Starling.DependencyInjection]*
