@@ -4,7 +4,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
   </ItemGroup>
   <PropertyGroup>
-    <PackageId>Starling.DependencyInjection</PackageId>
+    <PackageId>StarlingBalancer.DependencyInjection</PackageId>
     <Description>Microsoft.Extensions.DependencyInjection integration for Starling profiles and resolvers.</Description>
     <PackageTags>load-balancing;dependency-injection;round-robin;weighted-round-robin;dotnet</PackageTags>
   </PropertyGroup>

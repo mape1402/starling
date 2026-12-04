@@ -4,7 +4,7 @@
     <PackageReference Include="CrowCast" Version="1.1.0" />
   </ItemGroup>
   <PropertyGroup>
-    <PackageId>Starling.CrowCast</PackageId>
+    <PackageId>StarlingBalancer.CrowCast</PackageId>
     <Description>CrowCast invalidation adapters for dynamic Starling candidate sets.</Description>
     <PackageTags>load-balancing;crowcast;gossip;distributed;dotnet</PackageTags>
   </PropertyGroup>

@@ -6,7 +6,7 @@ Starling is a selection engine, not a reverse proxy, scheduler, service-discover
 
 ## Core model
 
-The dependency-free `Starling.Balancer` package provides:
+The dependency-free `StarlingBalancer` package provides:
 
 1. `Candidate<TCandidate>` with a stable identifier, application value, base weight, and base priority.
 2. `CandidateSet<TCandidate>` with a logical `Scope` for independent state partitions.
@@ -21,7 +21,7 @@ The pipeline sorts evaluated candidates by identifier before selection. This mak
 
 ## DI profile model
 
-The `Starling.DependencyInjection` package turns one operation into a strongly typed profile:
+The `StarlingBalancer.DependencyInjection` package turns one operation into a strongly typed profile:
 
 ```text
 TProfile + TContext + TCandidate
@@ -73,13 +73,13 @@ The default in-memory store is thread-safe inside one process. It intentionally 
 
 For a shared pool used by multiple processes, register an `ISelectionStateStore` implementation backed by infrastructure that supports atomic compare-and-set updates. A simple read followed by a write is not sufficient because concurrent processes can select the same state transition.
 
-`Starling.Redis` is the first distributed implementation. It uses Redis Lua compare-and-set operations for the same version semantics as the in-memory store. Redis connection configuration remains owned by StackExchange.Redis registration; `.UseRedis()` only installs Starling's state-store adapter.
+`StarlingBalancer.Redis` is the first distributed implementation. It uses Redis Lua compare-and-set operations for the same version semantics as the in-memory store. Redis connection configuration remains owned by StackExchange.Redis registration; `.UseRedis()` only installs Starling's state-store adapter.
 
 ## Distributed capacity claims
 
 Selection-state fairness and candidate capacity are separate concerns. A distributed cursor prevents independent replicas from advancing the same round-robin transition, but it cannot stop several replicas from simultaneously observing a low-load candidate.
 
-`Starling.PangoLease` adds `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It selects a candidate, attempts a PangoLease slot claim, excludes candidates whose capacity is exhausted, and returns the held lease with the selection. The caller owns that lease for the protected work and must release it through `await using` or explicitly. A custom `IPangoLeaseCandidateReservationResolver` defines the resource and capacity; Starling never treats a routing weight as a concurrency limit.
+`StarlingBalancer.PangoLease` adds `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It selects a candidate, attempts a PangoLease slot claim, excludes candidates whose capacity is exhausted, and returns the held lease with the selection. The caller owns that lease for the protected work and must release it through `await using` or explicitly. A custom `IPangoLeaseCandidateReservationResolver` defines the resource and capacity; Starling never treats a routing weight as a concurrency limit.
 
 The extension requires a preconfigured `IPangoLeaseProvider`. It does not configure PangoLease or choose a provider. Fencing tokens must reach the system that persists or executes the assignment so a stale lease holder can be rejected.
 
@@ -87,15 +87,15 @@ The current claim adapter protects capacity. Stateful strategies may advance the
 
 ## CrowCast advisory invalidation
 
-`Starling.CrowCast` publishes and consumes compact candidate-set invalidation messages. It is useful for refreshing local resolver caches after topology or capacity configuration changes. Its message contracts are registered through `CrowCastBuilder.AddStarlingMessages()`, while `.UseCrowCast()` only registers Starling adapters against an existing `ICrowCast`.
+`StarlingBalancer.CrowCast` publishes and consumes compact candidate-set invalidation messages. It is useful for refreshing local resolver caches after topology or capacity configuration changes. Its message contracts are registered through `CrowCastBuilder.AddStarlingMessages()`, while `.UseCrowCast()` only registers Starling adapters against an existing `ICrowCast`.
 
 CrowCast does not decide capacity, state, ownership, or retry order. Its eventual-delivery semantics mean that PangoLease and the state-store backend remain authoritative during a partition or a missed message.
 
 ## Durable retry orchestration
 
-`Starling.Retries` is an opt-in execution extension layered on top of a normal profile. The application registers an `IStarlingRetryHandler` and an `IRetryPolicy`, then enqueues context with a stable idempotency key through `IStarlingRetryDispatcher`. A worker persists the state transition, selects a candidate, optionally holds a PangoLease reservation for the handler lifetime, and completes, reschedules, or dead-letters the work.
+`StarlingBalancer.Retries` is an opt-in execution extension layered on top of a normal profile. The application registers an `IStarlingRetryHandler` and an `IRetryPolicy`, then enqueues context with a stable idempotency key through `IStarlingRetryDispatcher`. A worker persists the state transition, selects a candidate, optionally holds a PangoLease reservation for the handler lifetime, and completes, reschedules, or dead-letters the work.
 
-The in-memory store is useful for local processes and tests. `Starling.Retries.Redis` uses atomic Lua transitions for idempotent scheduling, claims, lease expiry recovery, completion, rescheduling, and dead-lettering across replicas. `Starling.Retries.CrowCast` is advisory only: it wakes peer workers after scheduling but never carries payloads or becomes the source of truth. `Starling.Retries.PangoLease` protects the selected execution capacity and exposes the fencing token to the handler.
+The in-memory store is useful for local processes and tests. `StarlingBalancer.Retries.Redis` uses atomic Lua transitions for idempotent scheduling, claims, lease expiry recovery, completion, rescheduling, and dead-lettering across replicas. `StarlingBalancer.Retries.CrowCast` is advisory only: it wakes peer workers after scheduling but never carries payloads or becomes the source of truth. `StarlingBalancer.Retries.PangoLease` protects the selected execution capacity and exposes the fencing token to the handler.
 
 Retry telemetry is provider-neutral and sink failures cannot change durable retry behavior. Dynamic candidate rosters therefore remain application-owned: a no-target selection is persisted and the policy decides when to try again after the roster changes.
 
@@ -107,7 +107,7 @@ Hash, random, priority, and metrics strategies are stateless from Starling's per
 - Put candidate retrieval in `ICandidateResolver`; batch data access there to avoid per-candidate I/O.
 - Keep eligibility and evaluation resolvers pure and fast; cache or collect external observations outside a strategy.
 - Use `ISelectionStrategyResolver` when the strategy depends on context; use `UseStrategy<TStrategy>()` when it is fixed.
-- Keep the business operation, assignment persistence, and health polling in application code; use `Starling.Retries` when durable retry coordination is needed.
+- Keep the business operation, assignment persistence, and health polling in application code; use `StarlingBalancer.Retries` when durable retry coordination is needed.
 
 ## Verification strategy
 

@@ -5,7 +5,7 @@
     <PackageReference Include="PangoLease" Version="1.0.4" />
   </ItemGroup>
   <PropertyGroup>
-    <PackageId>Starling.Retries.PangoLease</PackageId>
+    <PackageId>StarlingBalancer.Retries.PangoLease</PackageId>
     <Description>PangoLease-backed capacity reservations for Starling retry execution.</Description>
     <PackageTags>load-balancing;retries;pangolease;distributed;capacity;dotnet</PackageTags>
   </PropertyGroup>

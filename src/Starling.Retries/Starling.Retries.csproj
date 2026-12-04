@@ -5,7 +5,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="8.0.1" />
   </ItemGroup>
   <PropertyGroup>
-    <PackageId>Starling.Retries</PackageId>
+    <PackageId>StarlingBalancer.Retries</PackageId>
     <Description>Durable, profile-scoped retry orchestration for Starling workloads.</Description>
     <PackageTags>load-balancing;retries;durable;dispatch;dotnet</PackageTags>
   </PropertyGroup>

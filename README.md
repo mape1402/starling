@@ -1,8 +1,8 @@
 # Starling
 
 [![Build](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml)
-[![Package](https://img.shields.io/nuget/v/Starling.Balancer.svg)](https://www.nuget.org/packages/Starling.Balancer)
-[![Downloads](https://img.shields.io/nuget/dt/Starling.Balancer.svg)](https://www.nuget.org/packages/Starling.Balancer)
+[![Package](https://img.shields.io/nuget/v/StarlingBalancer.svg)](https://www.nuget.org/packages/StarlingBalancer)
+[![Downloads](https://img.shields.io/nuget/dt/StarlingBalancer.svg)](https://www.nuget.org/packages/StarlingBalancer)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 ![License](https://img.shields.io/github/license/mape1402/starling.svg)
 
@@ -15,21 +15,21 @@ The application owns candidate discovery, metric collection, work execution, and
 ## Packages
 
 ```bash
-dotnet add package Starling.Balancer
-dotnet add package Starling.DependencyInjection
-dotnet add package Starling.Redis
-dotnet add package Starling.PangoLease
-dotnet add package Starling.CrowCast
-dotnet add package Starling.Retries
-dotnet add package Starling.Retries.Redis
-dotnet add package Starling.Retries.PangoLease
-dotnet add package Starling.Retries.CrowCast
+dotnet add package StarlingBalancer
+dotnet add package StarlingBalancer.DependencyInjection
+dotnet add package StarlingBalancer.Redis
+dotnet add package StarlingBalancer.PangoLease
+dotnet add package StarlingBalancer.CrowCast
+dotnet add package StarlingBalancer.Retries
+dotnet add package StarlingBalancer.Retries.Redis
+dotnet add package StarlingBalancer.Retries.PangoLease
+dotnet add package StarlingBalancer.Retries.CrowCast
 ```
 
-- `Starling.Balancer` contains the dependency-free selection pipeline, state contract, and built-in strategies.
-- `Starling.DependencyInjection` resolves configured profiles, their candidates, evaluation policies, keys, and strategies through `Microsoft.Extensions.DependencyInjection`.
-- `Starling.Redis`, `Starling.PangoLease`, and `Starling.CrowCast` are optional adapters for hosts that configure those infrastructure libraries independently.
-- `Starling.Retries` adds opt-in, profile-scoped durable retry orchestration; its Redis, PangoLease, and CrowCast adapters follow the same ownership rule.
+- `StarlingBalancer` contains the dependency-free selection pipeline, state contract, and built-in strategies.
+- `StarlingBalancer.DependencyInjection` resolves configured profiles, their candidates, evaluation policies, keys, and strategies through `Microsoft.Extensions.DependencyInjection`.
+- `StarlingBalancer.Redis`, `StarlingBalancer.PangoLease`, and `StarlingBalancer.CrowCast` are optional adapters for hosts that configure those infrastructure libraries independently.
+- `StarlingBalancer.Retries` adds opt-in, profile-scoped durable retry orchestration; its Redis, PangoLease, and CrowCast adapters follow the same ownership rule.
 
 All Starling packages target `net8.0`, `net9.0`, and `net10.0`.
 
@@ -38,7 +38,7 @@ All Starling packages target `net8.0`, `net9.0`, and `net10.0`.
 Install the core DI package and configure one strongly typed profile. Starling keeps candidate discovery and strategy selection in the module while client code only submits its workload:
 
 ```bash
-dotnet add package Starling.DependencyInjection
+dotnet add package StarlingBalancer.DependencyInjection
 ```
 
 ```csharp
@@ -206,9 +206,9 @@ services.AddStarling()
     .AddModule<TicketingModule>();
 ```
 
-- `Starling.Redis` contributes a Redis compare-and-set `ISelectionStateStore` for global Round Robin and Smooth Weighted Round Robin state. It requires an existing `IConnectionMultiplexer`.
-- `Starling.PangoLease` contributes `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It requires an existing `IPangoLeaseProvider`, claims a candidate slot, and returns an `IAsyncDisposable` lease that must remain alive for the protected work.
-- `Starling.CrowCast` contributes advisory candidate-set invalidations. Register its wire contracts through `crowCast.AddStarlingMessages()`; when retries use CrowCast, also call `crowCast.AddStarlingRetryMessages()`. Compose the corresponding publishers through `.UseCrowCast()`.
+- `StarlingBalancer.Redis` contributes a Redis compare-and-set `ISelectionStateStore` for global Round Robin and Smooth Weighted Round Robin state. It requires an existing `IConnectionMultiplexer`.
+- `StarlingBalancer.PangoLease` contributes `IPangoLeaseLoadBalancer<TProfile, TContext, TCandidate>`. It requires an existing `IPangoLeaseProvider`, claims a candidate slot, and returns an `IAsyncDisposable` lease that must remain alive for the protected work.
+- `StarlingBalancer.CrowCast` contributes advisory candidate-set invalidations. Register its wire contracts through `crowCast.AddStarlingMessages()`; when retries use CrowCast, also call `crowCast.AddStarlingRetryMessages()`. Compose the corresponding publishers through `.UseCrowCast()`.
 
 PangoLease is the authority for candidate capacity and fencing tokens. CrowCast is intentionally advisory: a delayed, duplicated, or lost gossip message never grants or revokes a claim.
 
@@ -249,7 +249,7 @@ services.AddStarling()
 await dispatcher.EnqueueAsync(ticket, $"ticket:{ticket.Id}", cancellationToken);
 ```
 
-`IStarlingRetryStore` owns durable state transitions (`Pending → Claimed → Succeeded`, `Rescheduled`, or `DeadLettered`) and idempotency. `Starling.Retries.Redis` makes those transitions atomic across instances. `Starling.Retries.PangoLease` reserves a candidate capacity slot for the whole handler execution and exposes its fencing token through `RetryExecutionContext`; it is not a queue lock. `Starling.Retries.CrowCast` only announces new work to wake peer workers — Redis remains the authority, so gossip loss or duplication cannot duplicate execution.
+`IStarlingRetryStore` owns durable state transitions (`Pending → Claimed → Succeeded`, `Rescheduled`, or `DeadLettered`) and idempotency. `StarlingBalancer.Retries.Redis` makes those transitions atomic across instances. `StarlingBalancer.Retries.PangoLease` reserves a candidate capacity slot for the whole handler execution and exposes its fencing token through `RetryExecutionContext`; it is not a queue lock. `StarlingBalancer.Retries.CrowCast` only announces new work to wake peer workers — Redis remains the authority, so gossip loss or duplication cannot duplicate execution.
 
 The runnable [`Starling.Samples.Retries`](samples/Starling.Samples.Retries) demonstrates a controlled no-target result being rescheduled and assigned once a dynamic candidate becomes available.
 
