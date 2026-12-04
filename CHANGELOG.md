@@ -6,6 +6,16 @@ All notable changes to Starling packages will be documented in this file.
 
 No changes yet.
 
+## [v1.0.1] - 2026-12-03
+
+### Changed
+
+- Renamed the core NuGet package from `Starling` to `Starling.Balancer` and updated package installation documentation and badges.
+
+### Fixed
+
+- Isolated Redis integration test state per target framework so net8.0, net9.0, and net10.0 runs can execute concurrently without claiming each other's retry work.
+
 ## [v1.0.0] - 2026-12-03
 
 ### Added
