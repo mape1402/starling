@@ -4,7 +4,7 @@
     <PackageReference Include="CrowCast" Version="1.1.0" />
   </ItemGroup>
   <PropertyGroup>
-    <PackageId>Starling.Retries.CrowCast</PackageId>
+    <PackageId>StarlingBalancer.Retries.CrowCast</PackageId>
     <Description>CrowCast wake notifications for distributed Starling retry workers.</Description>
     <PackageTags>load-balancing;retries;crowcast;distributed;dotnet</PackageTags>
   </PropertyGroup>

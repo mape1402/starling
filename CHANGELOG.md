@@ -8,6 +8,10 @@ No changes yet.
 
 ## [v1.0.3] - 2026-12-03
 
+### Changed
+
+- Changed the published NuGet IDs to the unreserved `StarlingBalancer`, `StarlingBalancer.DependencyInjection`, `StarlingBalancer.Redis`, `StarlingBalancer.PangoLease`, `StarlingBalancer.CrowCast`, `StarlingBalancer.Retries`, `StarlingBalancer.Retries.Redis`, `StarlingBalancer.Retries.PangoLease`, and `StarlingBalancer.Retries.CrowCast` names. Namespaces, assemblies, and public APIs remain under `Starling`.
+
 ### Fixed
 
 - Reissued the Starling package set at `1.0.3` after the `1.0.2` NuGet package versions remained reserved without becoming publicly available.

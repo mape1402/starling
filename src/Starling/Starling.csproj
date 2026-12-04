@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <PackageId>Starling.Balancer</PackageId>
+    <PackageId>StarlingBalancer</PackageId>
     <Description>Infrastructure-agnostic selection engine for .NET workloads.</Description>
     <PackageTags>load-balancing;round-robin;weighted-round-robin;selection;dotnet</PackageTags>
   </PropertyGroup>

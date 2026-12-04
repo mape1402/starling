@@ -4,7 +4,7 @@
     <PackageReference Include="StackExchange.Redis" Version="3.5.0" />
   </ItemGroup>
   <PropertyGroup>
-    <PackageId>Starling.Retries.Redis</PackageId>
+    <PackageId>StarlingBalancer.Retries.Redis</PackageId>
     <Description>Redis-backed durable retry storage for Starling.</Description>
     <PackageTags>load-balancing;retries;redis;durable;dotnet</PackageTags>
   </PropertyGroup>
