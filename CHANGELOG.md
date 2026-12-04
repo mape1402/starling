@@ -6,6 +6,13 @@ All notable changes to Starling packages will be documented in this file.
 
 No changes yet.
 
+## [v1.0.3] - 2026-12-03
+
+### Fixed
+
+- Reissued the Starling package set at `1.0.3` after the `1.0.2` NuGet package versions remained reserved without becoming publicly available.
+- Separated primary package publication from symbol publication so package pushes do not implicitly race the symbol endpoint.
+
 ## [v1.0.2] - 2026-12-03
 
 ### Changed
