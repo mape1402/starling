@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
     <ProjectReference Include="..\Starling.DependencyInjection\Starling.DependencyInjection.csproj" />
     <PackageReference Include="CrowCast" Version="1.1.0" />
   </ItemGroup>
