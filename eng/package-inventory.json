@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 1,
+  "repository": "mape1402/starling",
+  "evaluatedSourceSha": "0f4278564b959ebffc260999bb37ae119cebcdc9",
+  "packages": [
+    {
+      "id": "StarlingBalancer",
+      "project": "src/Starling/Starling.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.CrowCast",
+      "project": "src/Starling.CrowCast/Starling.CrowCast.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.DependencyInjection",
+      "project": "src/Starling.DependencyInjection/Starling.DependencyInjection.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.PangoLease",
+      "project": "src/Starling.PangoLease/Starling.PangoLease.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.Redis",
+      "project": "src/Starling.Redis/Starling.Redis.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.Retries",
+      "project": "src/Starling.Retries/Starling.Retries.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.Retries.CrowCast",
+      "project": "src/Starling.Retries.CrowCast/Starling.Retries.CrowCast.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.Retries.PangoLease",
+      "project": "src/Starling.Retries.PangoLease/Starling.Retries.PangoLease.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "StarlingBalancer.Retries.Redis",
+      "project": "src/Starling.Retries.Redis/Starling.Retries.Redis.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net8.0",
+        "net9.0",
+        "net10.0"
+      ]
+    }
+  ],
+  "excludedProjects": [
+    "samples/Starling.Samples.Dashboard/Starling.Samples.Dashboard.csproj",
+    "samples/Starling.Samples.Retries/Starling.Samples.Retries.csproj",
+    "samples/Starling.Samples.Tickets/Starling.Samples.Tickets.csproj",
+    "tests/Starling.CrowCast.Tests/Starling.CrowCast.Tests.csproj",
+    "tests/Starling.DependencyInjection.Tests/Starling.DependencyInjection.Tests.csproj",
+    "tests/Starling.FunctionalTests/Starling.FunctionalTests.csproj",
+    "tests/Starling.IntegrationTests/Starling.IntegrationTests.csproj",
+    "tests/Starling.PangoLease.Tests/Starling.PangoLease.Tests.csproj",
+    "tests/Starling.Redis.Tests/Starling.Redis.Tests.csproj",
+    "tests/Starling.Retries.CrowCast.Tests/Starling.Retries.CrowCast.Tests.csproj",
+    "tests/Starling.Retries.PangoLease.Tests/Starling.Retries.PangoLease.Tests.csproj",
+    "tests/Starling.Retries.Redis.Tests/Starling.Retries.Redis.Tests.csproj",
+    "tests/Starling.Retries.Tests/Starling.Retries.Tests.csproj",
+    "tests/Starling.Samples.FunctionalTests/Starling.Samples.FunctionalTests.csproj",
+    "tests/Starling.Tests/Starling.Tests.csproj"
+  ],
+  "testProjects": [
+    "tests/Starling.CrowCast.Tests/Starling.CrowCast.Tests.csproj",
+    "tests/Starling.DependencyInjection.Tests/Starling.DependencyInjection.Tests.csproj",
+    "tests/Starling.FunctionalTests/Starling.FunctionalTests.csproj",
+    "tests/Starling.IntegrationTests/Starling.IntegrationTests.csproj",
+    "tests/Starling.PangoLease.Tests/Starling.PangoLease.Tests.csproj",
+    "tests/Starling.Redis.Tests/Starling.Redis.Tests.csproj",
+    "tests/Starling.Retries.CrowCast.Tests/Starling.Retries.CrowCast.Tests.csproj",
+    "tests/Starling.Retries.PangoLease.Tests/Starling.Retries.PangoLease.Tests.csproj",
+    "tests/Starling.Retries.Redis.Tests/Starling.Retries.Redis.Tests.csproj",
+    "tests/Starling.Retries.Tests/Starling.Retries.Tests.csproj",
+    "tests/Starling.Samples.FunctionalTests/Starling.Samples.FunctionalTests.csproj",
+    "tests/Starling.Tests/Starling.Tests.csproj"
+  ],
+  "verificationFrameworks": [
+    "net8.0",
+    "net9.0",
+    "net10.0"
+  ],
+  "testFrameworks": [
+    "net8.0",
+    "net9.0",
+    "net10.0"
+  ],
+  "coverage": {
+    "lineMinimum": 100,
+    "branchMinimum": 100,
+    "thresholdStat": "total",
+    "modules": [
+      {
+        "assembly": "Starling",
+        "testProject": "tests/Starling.Tests/Starling.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.CrowCast",
+        "testProject": "tests/Starling.CrowCast.Tests/Starling.CrowCast.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.DependencyInjection",
+        "testProject": "tests/Starling.DependencyInjection.Tests/Starling.DependencyInjection.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.PangoLease",
+        "testProject": "tests/Starling.PangoLease.Tests/Starling.PangoLease.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.Redis",
+        "testProject": "tests/Starling.Redis.Tests/Starling.Redis.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.Retries",
+        "testProject": "tests/Starling.Retries.Tests/Starling.Retries.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.Retries.CrowCast",
+        "testProject": "tests/Starling.Retries.CrowCast.Tests/Starling.Retries.CrowCast.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.Retries.PangoLease",
+        "testProject": "tests/Starling.Retries.PangoLease.Tests/Starling.Retries.PangoLease.Tests.csproj"
+      },
+      {
+        "assembly": "Starling.Retries.Redis",
+        "testProject": "tests/Starling.Retries.Redis.Tests/Starling.Retries.Redis.Tests.csproj"
+      }
+    ],
+    "collector": "coverlet.msbuild 6.0.2",
+    "report": "artifacts/coverage/coverage.cobertura.xml"
+  },
+  "providerQualification": {
+    "suite": "tests/Starling.IntegrationTests/Starling.IntegrationTests.csproj",
+    "redisConnectionVariable": "STARLING_REDIS_CONNECTION",
+    "redisCasesPerFramework": 4,
+    "frameworks": [
+      "net8.0",
+      "net9.0",
+      "net10.0"
+    ]
+  },
+  "versionProviders": {
+    "defaultVersion": "1.0.0",
+    "explicitOverrides": [
+      "Version",
+      "PackageVersion"
+    ],
+    "minVerConfigured": false
+  },
+  "symbolFormat": "snupkg",
+  "publicationEnabledByInventory": false,
+  "auxiliaryProjects": [
+    "eng/SymbolVerification/SymbolVerification.csproj"
+  ]
+}
