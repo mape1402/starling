@@ -1,6 +1,6 @@
 # Starling
 
-[![Build](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/mape1402/starling/actions/workflows/build-and-release.yml)
+[![Build](https://github.com/mape1402/starling/actions/workflows/library-verification.yml/badge.svg)](https://github.com/mape1402/starling/actions/workflows/library-verification.yml)
 [![Package](https://img.shields.io/nuget/v/StarlingBalancer.svg)](https://www.nuget.org/packages/StarlingBalancer)
 [![Downloads](https://img.shields.io/nuget/dt/StarlingBalancer.svg)](https://www.nuget.org/packages/StarlingBalancer)
 ![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
